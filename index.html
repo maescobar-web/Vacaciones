@@ -4,17 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Planificador de Cobertura, Vacaciones y Cumpleaños</title>
-  <!-- Tailwind CSS v4 (Compatible con red corporativa y con todos los colores) -->
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
   <style>
     body {
-      font-family: 'Inter', system-ui, sans-serif;
+      font-family: 'Inter', sans-serif;
       background-color: #f8fafc;
       color: #0f172a;
     }
@@ -489,6 +500,7 @@
     // 1. CONSTANTES DE CALENDARIO MULTI-MES (DIC 2026 - DIC 2028)
     // =========================================================================
     const STORAGE_KEY = 'planificador_cobertura_multimes_v1';
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/a/macros/lafise.com/s/AKfycbw9o-uphS2ZO0srLdhDR-H7h1h_k8u54t7BIs1afoQOk-AIoN4eZuaFoYivVIGrs5Uz/exec';
 
     const MONTH_NAMES = [
       'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
@@ -539,7 +551,7 @@
     }
 
     // =========================================================================
-    // 2. DATOS INICIALES (PLANTILLA BASE + DICIEMBRE 2026 + ENERO 2027)
+    // 2. DATOS INICIALES + SINCRONIZACIÓN CON GOOGLE SHEETS
     // =========================================================================
     function createInitialDatabase() {
       const baseRoster = [
@@ -656,7 +668,6 @@
             vacationNote: '2, 5, 11, 24, 28, 30'
           }
         },
-        // Precarga anunciada en Enero 2027 (Miguel Escobar 1-10 Ene, Lesly Selva 2-7 Ene)
         '2027-01': {
           'miguel-escobar': {
             birthday: false,
@@ -678,7 +689,54 @@
       return { roster: baseRoster, monthlyRecords };
     }
 
-    function loadPersistedData() {
+    async function loadFromGoogleSheets() {
+      try {
+        showToast('Sincronizando datos con Google Sheets...');
+        const res = await fetch(GOOGLE_SCRIPT_URL);
+        const parsed = await res.json();
+        if (parsed && Array.isArray(parsed.roster) && parsed.monthlyRecords) {
+          state.roster = parsed.roster;
+          state.monthlyRecords = parsed.monthlyRecords;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+              roster: state.roster,
+              monthlyRecords: state.monthlyRecords
+            }));
+          } catch (e) {}
+          renderAll();
+          showToast('Datos actualizados desde la nube');
+        } else {
+          // Si la hoja está vacía la primera vez, sube los datos iniciales
+          await savePersistedData();
+        }
+      } catch (e) {
+        console.warn('Error leyendo Google Sheets, usando copia local:', e);
+        showToast('Modo sin conexión (usando copia local)');
+      }
+    }
+
+    async function savePersistedData() {
+      const payload = JSON.stringify({
+        roster: state.roster,
+        monthlyRecords: state.monthlyRecords
+      });
+      // Respaldo local inmediato
+      try { localStorage.setItem(STORAGE_KEY, payload); } catch (e) {}
+
+      // Envío a Google Sheets
+      try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: payload
+        });
+      } catch (e) {
+        console.warn('No se pudo sincronizar con Google Sheets:', e);
+      }
+    }
+
+    const initialDB = (() => {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
@@ -687,24 +745,9 @@
             return parsed;
           }
         }
-      } catch (e) {
-        console.warn('No se pudo leer localStorage:', e);
-      }
+      } catch (e) {}
       return createInitialDatabase();
-    }
-
-    function savePersistedData() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          roster: state.roster,
-          monthlyRecords: state.monthlyRecords
-        }));
-      } catch (e) {
-        console.warn('No se pudo guardar en localStorage:', e);
-      }
-    }
-
-    const initialDB = loadPersistedData();
+    })();
 
     let state = {
       roster: initialDB.roster,
@@ -729,7 +772,6 @@
       const daysCount = new Date(year, month, 0).getDate();
       const daysArray = Array.from({ length: daysCount }, (_, i) => i + 1);
 
-      // Índice de día de semana (0 = Lunes ... 5 = Sábado, 6 = Domingo)
       const weekdayMap = {};
       const saturdays = [];
       const sundays = [];
@@ -2493,6 +2535,7 @@
       document.getElementById('dayModalBackdrop').addEventListener('click', closeDayModal);
 
       renderAll();
+      loadFromGoogleSheets();
     });
   </script>
 </body>
