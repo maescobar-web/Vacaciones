@@ -1,0 +1,2532 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Planificador de Cobertura, Vacaciones y Cumpleaños</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .sticky-col-shadow {
+      box-shadow: 4px 0 8px -4px rgba(15, 23, 42, 0.14);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-100 selection:text-indigo-900">
+
+  <!-- Barra Superior Corporativa con Navegación Multi-Mes -->
+  <header class="bg-slate-900 text-white border-b border-slate-800 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-[1520px] mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-3.5">
+      <!-- Marca y Título -->
+      <div class="flex items-center gap-3">
+        <div class="bg-indigo-600 p-2.5 rounded-xl shadow-inner flex items-center justify-center shrink-0">
+          <i data-lucide="calendar-heart" class="w-6 h-6 text-white"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-base sm:text-xl font-bold tracking-tight text-white">
+              Planificador de Cobertura, Vacaciones y Cumpleaños
+            </h1>
+            <span id="headerMonthBadge" class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">
+              Diciembre 2026
+            </span>
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">
+            Regla: <span class="text-slate-200 font-medium">Máx. 2 sábados libres/mes</span> · Clic en <span class="text-pink-300 font-medium">🎂</span> para cumpleaños · Clic en cualquier día para editar
+          </p>
+        </div>
+      </div>
+
+      <!-- Selector Multi-Mes + Acciones Globales -->
+      <div class="flex flex-wrap items-center gap-2">
+        <!-- Navegador de Meses (< Mes Anterior | Select | Mes Siguiente >) -->
+        <div class="inline-flex items-center bg-slate-800 border border-slate-700 rounded-xl p-1 shadow-xs">
+          <button id="btnPrevMonth" type="button" title="Mes Anterior" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Anterior</span>
+          </button>
+
+          <select id="monthSelector" aria-label="Seleccionar Mes y Año" class="bg-slate-900 text-white text-xs sm:text-sm font-bold px-3 py-1.5 mx-1 rounded-lg border border-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 cursor-pointer">
+            <!-- Opciones generadas dinámicamente de Dic 2026 a Dic 2028 -->
+          </select>
+
+          <button id="btnNextMonth" type="button" title="Mes Siguiente" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-200 hover:bg-slate-700 disabled:opacity-40 disabled:pointer-events-none transition">
+            <span class="hidden sm:inline">Siguiente</span>
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+
+        <!-- Botón Destacado + Agregar Colaborador -->
+        <button id="btnOpenAddModal" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 hover:bg-emerald-500 text-white shadow-sm transition">
+          <i data-lucide="user-plus" class="w-4 h-4"></i>
+          <span>+ Agregar Colaborador</span>
+        </button>
+
+        <!-- Botón Restaurar -->
+        <button id="btnReset" type="button" title="Restaurar datos iniciales" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+          <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Restaurar</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="flex-1 max-w-[1520px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- 5 Tarjetas KPI Dinámicas -->
+    <section aria-label="Resumen Ejecutivo" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5" id="kpiSection">
+      <!-- Renderizado dinámicamente -->
+    </section>
+
+    <!-- Barra de Pestañas, Filtros y Leyenda -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 space-y-4">
+      <div class="flex flex-col 2xl:flex-row 2xl:items-center justify-between gap-4">
+        <!-- Pestañas -->
+        <div class="flex flex-wrap gap-1.5 bg-slate-100 p-1.5 rounded-xl" role="tablist">
+          <button type="button" data-tab="cronograma" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm">
+            <i data-lucide="gantt-chart" class="w-4 h-4"></i>
+            <span>Cronograma Completo</span>
+          </button>
+          <button type="button" data-tab="sabados" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+            <i data-lucide="shield-check" class="w-4 h-4"></i>
+            <span>Cobertura de Sábados</span>
+          </button>
+          <button type="button" data-tab="calendario" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+            <i data-lucide="calendar-days" class="w-4 h-4"></i>
+            <span>Calendario Mensual</span>
+          </button>
+          <button type="button" data-tab="alertas" class="tab-btn flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            <span>Alertas y Exportar</span>
+            <span id="alertBadgeCount" class="ml-0.5 px-2 py-0.5 text-xs rounded-full bg-rose-100 text-rose-700 font-bold">0</span>
+          </button>
+        </div>
+
+        <!-- Filtros Globales -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Buscador -->
+          <div class="relative flex-1 sm:flex-initial min-w-[175px]">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="filterSearch" type="text" placeholder="Buscar nombre..." class="w-full pl-9 pr-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white transition" />
+          </div>
+
+          <!-- Filtro Equipo -->
+          <select id="filterTeam" aria-label="Filtrar por equipo" class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">Equipo: Todos</option>
+          </select>
+
+          <!-- Filtro Empresa -->
+          <select id="filterCompany" aria-label="Filtrar por empresa" class="px-3 py-2 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl text-slate-700 font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="ALL">Empresa: Todas</option>
+          </select>
+
+          <!-- Filtro Rápido Cumpleaños 🎂 -->
+          <button id="btnFilterBirthdays" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-pink-50 hover:border-pink-200 hover:text-pink-800 transition">
+            <span>🎂</span>
+            <span>Cumpleaños</span>
+          </button>
+
+          <!-- Filtro Rápido Solo Alertas -->
+          <button id="btnFilterAlertsOnly" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-800 transition">
+            <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+            <span>Solo Alertas</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Leyenda Visual -->
+      <div class="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-600">
+        <div class="flex flex-wrap items-center gap-3 sm:gap-4">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="px-1.5 py-0.5 rounded bg-amber-500 text-white font-bold text-[10px]">VAC</span>
+            <span>Vacaciones</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="px-1.5 py-0.5 rounded bg-purple-600 text-white font-bold text-[10px]">V+S</span>
+            <span>Vacaciones + Sábado</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="px-1.5 py-0.5 rounded bg-sky-600 text-white font-bold text-[10px]">LIBRE</span>
+            <span>Sábado Libre</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white font-bold text-[10px]">CUBRE</span>
+            <span>Sábado Laboral</span>
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="px-1.5 py-0.5 rounded bg-pink-100 text-pink-800 border border-pink-300 font-bold text-[10px]">🎂</span>
+            <span>Cumpleaños del Mes</span>
+          </span>
+        </div>
+        <div id="saturdaysSummaryText" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-lg border border-indigo-100">
+          <!-- Sábados del mes actual -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 1: CRONOGRAMA COMPLETO (DÍAS DEL MES)                         -->
+    <!-- ===================================================================== -->
+    <div id="tab-cronograma" class="tab-panel space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-50/70">
+          <div>
+            <h2 id="ganttTitle" class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="calendar-range" class="w-5 h-5 text-indigo-600"></i>
+              <span>Matriz Mensual Integrada — Diciembre 2026</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Clic en <strong class="text-pink-700">🎂</strong> junto al nombre para activar/desactivar cumpleaños · Clic en <strong class="text-slate-700">L–V</strong> para Vacaciones · Clic en <strong class="text-slate-700">Sáb</strong> para alternar Cubre / Libre / Vacaciones.
+            </p>
+          </div>
+          <div class="flex items-center gap-2 self-start lg:self-auto">
+            <span id="ganttCountLabel" class="text-xs font-semibold text-slate-600 bg-white px-3 py-1.5 rounded-xl border border-slate-200">
+              13 de 13 colaboradores
+            </span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto custom-scrollbar relative">
+          <table class="border-collapse text-left w-full min-w-[1680px]">
+            <thead id="ganttTableHead"></thead>
+            <tbody id="ganttTableBody" class="divide-y divide-slate-200 text-xs"></tbody>
+            <tfoot id="ganttTableFoot" class="border-t-2 border-slate-300 bg-slate-50 font-semibold text-xs"></tfoot>
+          </table>
+        </div>
+      </div>
+
+      <!-- Barra de Días Críticos -->
+      <div id="criticalDaysStrip" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4"></div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 2: COBERTURA DE SÁBADOS                                       -->
+    <!-- ===================================================================== -->
+    <div id="tab-sabados" class="tab-panel hidden space-y-6">
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h2 id="saturdaysSectionTitle" class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="shield-check" class="w-5 h-5 text-indigo-600"></i>
+            <span>Desglose Operativo por Sábado y Equipo</span>
+          </h2>
+          <span class="text-xs text-slate-500 hidden sm:inline">Haz clic en la cabecera de cualquier sábado para abrir su ficha completa</span>
+        </div>
+        <div id="saturdayCardsGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4"></div>
+      </div>
+
+      <!-- Tabla Editable de Sábados -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-slate-50/70">
+          <div>
+            <h3 class="text-base font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="table-2" class="w-5 h-5 text-indigo-600"></i>
+              <span>Cuadro Control de Sábados Libres (Máx. 2 permitidos al mes)</span>
+            </h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Nota: <span class="font-semibold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">Marcar los sábados que NO vendrán</span>. Haz clic en cualquier casilla para alternar.
+            </p>
+          </div>
+          <span id="matrixCountLabel" class="text-xs font-semibold text-slate-600 bg-white px-3 py-1.5 rounded-lg border border-slate-200 self-start sm:self-auto">
+            Mostrando 13 de 13 colaboradores
+          </span>
+        </div>
+
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-left border-collapse min-w-[960px]">
+            <thead id="matrixTableHead"></thead>
+            <tbody id="matrixTableBody" class="divide-y divide-slate-200 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 3: CALENDARIO MENSUAL                                         -->
+    <!-- ===================================================================== -->
+    <div id="tab-calendario" class="tab-panel hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="p-4 sm:p-5 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-slate-50/70">
+          <div>
+            <h2 id="calendarTitle" class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+              <i data-lucide="calendar" class="w-5 h-5 text-indigo-600"></i>
+              <span>Calendario Mensual — Diciembre 2026</span>
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Muestra vacaciones, cumpleaños <strong class="text-pink-700">🎂</strong> y turnos de sábado. Haz clic en un día para ver el desglose completo.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-lg bg-pink-100 text-pink-900 font-semibold">🎂 Cumpleaños</span>
+            <span class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-900 font-semibold">🌴 Vacaciones</span>
+            <span class="px-2.5 py-1 rounded-lg bg-emerald-100 text-emerald-800 font-semibold">✅ Cubre Sáb.</span>
+            <span class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 font-semibold">💤 Sáb. Libre</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-7 bg-slate-100 border-b border-slate-200 text-center text-xs font-bold text-slate-600 uppercase tracking-wider">
+          <div class="py-2.5">Lun</div>
+          <div class="py-2.5">Mar</div>
+          <div class="py-2.5">Mié</div>
+          <div class="py-2.5">Jue</div>
+          <div class="py-2.5">Vie</div>
+          <div class="py-2.5 bg-indigo-50 text-indigo-800">Sáb (Turno)</div>
+          <div class="py-2.5 text-slate-400">Dom</div>
+        </div>
+
+        <div id="calendarGrid" class="grid grid-cols-7 divide-x divide-y divide-slate-200 bg-white"></div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- PESTAÑA 4: ALERTAS Y EXPORTAR                                         -->
+    <!-- ===================================================================== -->
+    <div id="tab-alertas" class="tab-panel hidden space-y-6">
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 id="alertsTabTitle" class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+            <i data-lucide="file-spreadsheet" class="w-5 h-5 text-indigo-600"></i>
+            <span>Reporte de Riesgos Operativos y Exportación — Diciembre 2026</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">
+            Descarga en CSV la matriz completa del mes seleccionado (incluyendo cumpleaños, sábados libres, vacaciones y alertas).
+          </p>
+        </div>
+        <button id="btnExportCSV" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition self-start sm:self-auto">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Exportar Mes a CSV</span>
+        </button>
+      </div>
+
+      <div id="alertsContainer" class="grid grid-cols-1 lg:grid-cols-3 gap-6"></div>
+    </div>
+
+  </main>
+
+  <!-- ========================================================================= -->
+  <!-- MODAL: AGREGAR / EDITAR COLABORADOR                                       -->
+  <!-- ========================================================================= -->
+  <div id="staffModal" class="fixed inset-0 z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="staffModalTitle">
+    <div id="staffModalBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs"></div>
+    <div class="fixed inset-0 overflow-y-auto p-4 flex items-center justify-center">
+      <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden relative z-10">
+        <div class="px-6 py-4 bg-slate-900 text-white flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <div class="p-2 rounded-xl bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+              <i data-lucide="user-plus" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <h3 id="staffModalTitle" class="text-base sm:text-lg font-bold">Agregar Nuevo Colaborador</h3>
+              <p id="staffModalSubtitle" class="text-xs text-slate-400">Configura equipo, empresa y cumpleaños</p>
+            </div>
+          </div>
+          <button id="btnCloseStaffModal" type="button" class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <form id="staffForm" class="p-6 space-y-4">
+          <input type="hidden" id="editStaffId" value="" />
+
+          <!-- Nombre Completo -->
+          <div>
+            <label for="inputStaffName" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+              Nombre completo *
+            </label>
+            <input id="inputStaffName" type="text" required placeholder="Ej. Sofía Martínez" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+          </div>
+
+          <!-- Equipo y Empresa -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="inputStaffTeam" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                Equipo *
+              </label>
+              <select id="inputStaffTeam" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                <option value="PROCESOS">⚙️ PROCESOS</option>
+                <option value="DATOS">📊 DATOS</option>
+                <option value="COPY">✍️ COPY</option>
+                <option value="DISEÑO">🎨 DISEÑO</option>
+                <option value="__NEW__">+ Crear nuevo equipo...</option>
+              </select>
+              <input id="inputNewTeam" type="text" placeholder="Nombre del nuevo equipo" class="hidden mt-2 w-full px-3 py-2 text-sm bg-indigo-50/50 border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 uppercase" />
+            </div>
+
+            <div>
+              <label for="inputStaffCompany" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+                Empresa *
+              </label>
+              <select id="inputStaffCompany" class="w-full px-3 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white">
+                <option value="Sistematica">Sistematica</option>
+                <option value="Banco">Banco</option>
+                <option value="__NEW__">+ Otra empresa...</option>
+              </select>
+              <input id="inputNewCompany" type="text" placeholder="Nombre de la empresa" class="hidden mt-2 w-full px-3 py-2 text-sm bg-indigo-50/50 border border-indigo-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+            </div>
+          </div>
+
+          <!-- Cumpleaños del Mes con Pastel 🎂 -->
+          <div class="p-3.5 rounded-xl bg-pink-50/60 border border-pink-200 space-y-3">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="flex items-center gap-2 text-sm font-bold text-pink-950">
+                <span class="text-lg">🎂</span>
+                <span>¿Cumple años en <span id="modalCurrentMonthLabel">Diciembre 2026</span>?</span>
+              </span>
+              <input id="inputStaffBirthday" type="checkbox" class="w-5 h-5 rounded text-pink-600 focus:ring-pink-500 border-pink-300 cursor-pointer" />
+            </label>
+
+            <div id="birthdayDayWrapper" class="hidden pt-2 border-t border-pink-200/70 flex items-center justify-between gap-3">
+              <label for="inputStaffBirthdayDay" class="text-xs font-semibold text-pink-900">
+                Día exacto del cumpleaños (opcional):
+              </label>
+              <input id="inputStaffBirthdayDay" type="number" min="1" max="31" placeholder="Ej. 15" class="w-24 px-3 py-1.5 text-sm text-center font-bold bg-white border border-pink-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-pink-500" />
+            </div>
+          </div>
+
+          <!-- Nota de Vacaciones del Mes -->
+          <div>
+            <label for="inputStaffVacNote" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">
+              Nota de vacaciones en este mes (opcional)
+            </label>
+            <input id="inputStaffVacNote" type="text" placeholder="Ej. 14 al 18 · También puedes marcar días directo en la tabla" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white" />
+          </div>
+
+          <!-- Alcance de Aplicación -->
+          <div id="applyScopeWrapper" class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <label class="flex items-start gap-2.5 cursor-pointer">
+              <input id="inputApplyFuture" type="checkbox" checked class="mt-0.5 w-4 h-4 rounded text-indigo-600 focus:ring-indigo-500 border-slate-300" />
+              <span class="text-xs text-slate-700 leading-relaxed">
+                <strong>Incluir en plantilla permanente:</strong> Estará disponible automáticamente en el mes actual y en todos los meses siguientes (Enero 2027, Febrero 2027, etc.).
+              </span>
+            </label>
+          </div>
+
+          <!-- Botones -->
+          <div class="pt-2 flex items-center justify-between gap-3">
+            <button id="btnDeleteStaff" type="button" class="hidden inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 transition">
+              <i data-lucide="trash-2" class="w-4 h-4"></i>
+              <span>Eliminar</span>
+            </button>
+            <div class="flex items-center gap-2 ml-auto">
+              <button id="btnCancelStaffModal" type="button" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition">
+                Cancelar
+              </button>
+              <button type="submit" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition">
+                Guardar Colaborador
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================================= -->
+  <!-- DRAWER LATERAL: DETALLE DEL DÍA                                           -->
+  <!-- ========================================================================= -->
+  <div id="dayModal" class="fixed inset-0 z-50 hidden" aria-labelledby="modalTitle" role="dialog" aria-modal="true">
+    <div id="dayModalBackdrop" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs transition-opacity"></div>
+    <div class="fixed inset-y-0 right-0 max-w-full flex pl-10">
+      <div class="w-screen max-w-lg bg-white shadow-2xl flex flex-col h-full border-l border-slate-200">
+        <div class="px-6 py-5 bg-slate-900 text-white flex items-center justify-between">
+          <div>
+            <span id="modalDayBadge" class="inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-500/20 text-indigo-300 border border-indigo-400/30 mb-1">
+              Detalle Operativo
+            </span>
+            <h3 id="modalTitle" class="text-lg font-bold">Detalle del Día</h3>
+          </div>
+          <button id="closeDayModal" type="button" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition">
+            <i data-lucide="x" class="w-5 h-5"></i>
+          </button>
+        </div>
+
+        <div id="modalBody" class="flex-1 overflow-y-auto p-6 space-y-5 custom-scrollbar"></div>
+
+        <div class="px-6 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-between">
+          <span id="modalFooterMonth" class="text-xs text-slate-500">Control de Cobertura</span>
+          <button id="closeDayModalBtn" type="button" class="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition">
+            Cerrar detalle
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de Notificación -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-16 opacity-0 pointer-events-none transition-all duration-300 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 text-xs sm:text-sm font-medium">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toastMessage">Acción completada</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTES DE CALENDARIO MULTI-MES (DIC 2026 - DIC 2028)
+    // =========================================================================
+    const STORAGE_KEY = 'planificador_cobertura_multimes_v1';
+
+    const MONTH_NAMES = [
+      'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+      'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
+    const WEEKDAY_SHORT = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+    const WEEKDAY_FULL = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+
+    // Generar lista de meses desde 2026-12 hasta 2028-12 (25 meses)
+    const AVAILABLE_MONTHS = [];
+    for (let y = 2026; y <= 2028; y++) {
+      const startM = (y === 2026) ? 12 : 1;
+      for (let m = startM; m <= 12; m++) {
+        const key = `${y}-${String(m).padStart(2, '0')}`;
+        AVAILABLE_MONTHS.push({
+          key,
+          year: y,
+          month: m, // 1..12
+          label: `${MONTH_NAMES[m - 1]} ${y}`
+        });
+      }
+    }
+
+    const DEFAULT_TEAM_STYLES = {
+      'PROCESOS': { emoji: '⚙️', label: 'Procesos', badgeBg: 'bg-purple-100 text-purple-800 border-purple-200' },
+      'DATOS':    { emoji: '📊', label: 'Datos',    badgeBg: 'bg-blue-100 text-blue-800 border-blue-200' },
+      'COPY':     { emoji: '✍️', label: 'Copy',     badgeBg: 'bg-amber-100 text-amber-900 border-amber-200' },
+      'DISEÑO':   { emoji: '🎨', label: 'Diseño',   badgeBg: 'bg-pink-100 text-pink-800 border-pink-200' }
+    };
+
+    const EXTRA_TEAM_PALETTES = [
+      { emoji: '🚀', badgeBg: 'bg-indigo-100 text-indigo-800 border-indigo-200' },
+      { emoji: '💼', badgeBg: 'bg-teal-100 text-teal-800 border-teal-200' },
+      { emoji: '🧩', badgeBg: 'bg-orange-100 text-orange-800 border-orange-200' },
+      { emoji: '🛡️', badgeBg: 'bg-cyan-100 text-cyan-800 border-cyan-200' }
+    ];
+
+    function getTeamStyle(teamName) {
+      if (DEFAULT_TEAM_STYLES[teamName]) return DEFAULT_TEAM_STYLES[teamName];
+      let hash = 0;
+      for (let i = 0; i < teamName.length; i++) hash = teamName.charCodeAt(i) + ((hash << 5) - hash);
+      const pal = EXTRA_TEAM_PALETTES[Math.abs(hash) % EXTRA_TEAM_PALETTES.length];
+      return {
+        emoji: pal.emoji,
+        label: teamName.charAt(0) + teamName.slice(1).toLowerCase(),
+        badgeBg: pal.badgeBg
+      };
+    }
+
+    // =========================================================================
+    // 2. DATOS INICIALES (PLANTILLA BASE + DICIEMBRE 2026 + ENERO 2027)
+    // =========================================================================
+    function createInitialDatabase() {
+      const baseRoster = [
+        // PROCESOS
+        { id: 'danelia-guevara', team: 'PROCESOS', name: 'Danelia Guevara', company: 'Sistematica', createdFromMonth: '2026-12' },
+        { id: 'miguel-escobar', team: 'PROCESOS', name: 'Miguel Escobar', company: 'Banco', createdFromMonth: '2026-12' },
+        { id: 'jeniffer-sanchez', team: 'PROCESOS', name: 'Jeniffer Sanchez', company: 'Sistematica', createdFromMonth: '2026-12' },
+        { id: 'esteban-icaza', team: 'PROCESOS', name: 'Esteban Icaza', company: 'Banco', createdFromMonth: '2026-12' },
+        // DATOS
+        { id: 'manuel-galan', team: 'DATOS', name: 'Manuel Galan', company: 'Banco', createdFromMonth: '2026-12' },
+        { id: 'cristhian-varela', team: 'DATOS', name: 'Cristhian Varela', company: 'Sistematica', createdFromMonth: '2026-12' },
+        { id: 'laura-roque', team: 'DATOS', name: 'Laura Roque', company: 'Sistematica', createdFromMonth: '2026-12' },
+        // COPY
+        { id: 'daniela-monrroy', team: 'COPY', name: 'Daniela Monrroy', company: 'Banco', createdFromMonth: '2026-12' },
+        { id: 'antonella-lacayo', team: 'COPY', name: 'Antonella Lacayo', company: 'Banco', createdFromMonth: '2026-12' },
+        { id: 'gabriela-orozco', team: 'COPY', name: 'Gabriela Orozco', company: 'Sistematica', createdFromMonth: '2026-12' },
+        // DISEÑO
+        { id: 'lesly-selva', team: 'DISEÑO', name: 'Lesly Selva', company: 'Sistematica', createdFromMonth: '2026-12' },
+        { id: 'eliezer-mendieta', team: 'DISEÑO', name: 'Eliezer Mendieta', company: 'Sistematica', createdFromMonth: '2026-12' },
+        { id: 'norman-romero', team: 'DISEÑO', name: 'Norman Romero', company: 'Sistematica', createdFromMonth: '2026-12' }
+      ];
+
+      const monthlyRecords = {
+        '2026-12': {
+          'danelia-guevara': {
+            birthday: true,
+            birthdayDay: null,
+            freeSaturdays: [5, 26],
+            vacationDays: [7, 30],
+            vacationNote: '7 y 30'
+          },
+          'miguel-escobar': {
+            birthday: false,
+            birthdayDay: null,
+            freeSaturdays: [12, 19],
+            vacationDays: [20, 21, 22, 23, 24, 25, 26, 28, 29, 30, 31],
+            vacationNote: '👰 20 al 26, 🌴 Del 28 al 10 de Enero'
+          },
+          'jeniffer-sanchez': {
+            birthday: false,
+            birthdayDay: null,
+            freeSaturdays: [],
+            vacationDays: [29, 30],
+            vacationNote: '29 y 30'
+          },
+          'esteban-icaza': {
+            birthday: false,
+            birthdayDay: null,
+            freeSaturdays: [5, 12],
+            vacationDays: [],
+            vacationNote: ''
+          },
+          'manuel-galan': {
+            birthday: false,
+            birthdayDay: null,
+            freeSaturdays: [12],
+            vacationDays: [],
+            vacationNote: ''
+          },
+          'cristhian-varela': {
+            birthday: false,
+            birthdayDay: null,
+            freeSaturdays: [5, 19],
+            vacationDays: [28, 29, 30],
+            vacationNote: '28, 29, 30'
+          },
+          'laura-roque': {
+            birthday: true,
+            birthdayDay: null,
+            freeSaturdays: [12, 26],
+            vacationDays: [7, 14, 24, 28, 29, 30],
+            vacationNote: '7, 14, 24, 28 al 30'
+          },
+          'daniela-monrroy': {
+            birthday: false,
+            birthdayDay: null,
+            freeSaturdays: [12, 19, 26],
+            vacationDays: [7, 10, 11, 12, 14],
+            vacationNote: '7, 10, 11, 12, 14'
+          },
+          'antonella-lacayo': {
+            birthday: false,
+            birthdayDay: null,
+            freeSaturdays: [12, 19],
+            vacationDays: [28, 29, 30],
+            vacationNote: '28, 29, 30'
+          },
+          'gabriela-orozco': {
+            birthday: false,
+            birthdayDay: null,
+            freeSaturdays: [5, 26],
+            vacationDays: [7, 24, 28, 29, 30],
+            vacationNote: '7, 24, 28, 29, 30'
+          },
+          'lesly-selva': {
+            birthday: true,
+            birthdayDay: null,
+            freeSaturdays: [5, 12, 19],
+            vacationDays: [7, 19, 21, 29, 30, 31],
+            vacationNote: '7, 19, 21, 29, 30, 31 dic y del 2 al 7 ene'
+          },
+          'eliezer-mendieta': {
+            birthday: false,
+            birthdayDay: null,
+            freeSaturdays: [19, 26],
+            vacationDays: [7, 15, 24, 28, 29],
+            vacationNote: '7, 15, 24, del 28 al 29 Dic'
+          },
+          'norman-romero': {
+            birthday: false,
+            birthdayDay: null,
+            freeSaturdays: [5, 12, 26],
+            vacationDays: [2, 5, 11, 24, 28, 30],
+            vacationNote: '2, 5, 11, 24, 28, 30'
+          }
+        },
+        // Precarga anunciada en Enero 2027 (Miguel Escobar 1-10 Ene, Lesly Selva 2-7 Ene)
+        '2027-01': {
+          'miguel-escobar': {
+            birthday: false,
+            birthdayDay: null,
+            freeSaturdays: [],
+            vacationDays: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+            vacationNote: '🌴 Del 1 al 10 de Enero (continúa de Dic)'
+          },
+          'lesly-selva': {
+            birthday: false,
+            birthdayDay: null,
+            freeSaturdays: [],
+            vacationDays: [2, 3, 4, 5, 6, 7],
+            vacationNote: '🌴 Del 2 al 7 de Enero'
+          }
+        }
+      };
+
+      return { roster: baseRoster, monthlyRecords };
+    }
+
+    function loadPersistedData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.roster) && parsed.monthlyRecords) {
+            return parsed;
+          }
+        }
+      } catch (e) {
+        console.warn('No se pudo leer localStorage:', e);
+      }
+      return createInitialDatabase();
+    }
+
+    function savePersistedData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          roster: state.roster,
+          monthlyRecords: state.monthlyRecords
+        }));
+      } catch (e) {
+        console.warn('No se pudo guardar en localStorage:', e);
+      }
+    }
+
+    const initialDB = loadPersistedData();
+
+    let state = {
+      roster: initialDB.roster,
+      monthlyRecords: initialDB.monthlyRecords,
+      selectedMonthKey: '2026-12',
+      activeTab: 'cronograma',
+      filterTeam: 'ALL',
+      filterCompany: 'ALL',
+      filterSearch: '',
+      filterBirthdaysOnly: false,
+      filterAlertsOnly: false,
+      selectedDayModal: null
+    };
+
+    // =========================================================================
+    // 3. MOTOR DE FECHAS DINÁMICO PARA CUALQUIER MES Y AÑO
+    // =========================================================================
+    function getMonthMeta(monthKey) {
+      const [yearStr, monthStr] = monthKey.split('-');
+      const year = parseInt(yearStr, 10);
+      const month = parseInt(monthStr, 10); // 1..12
+      const daysCount = new Date(year, month, 0).getDate();
+      const daysArray = Array.from({ length: daysCount }, (_, i) => i + 1);
+
+      // Índice de día de semana (0 = Lunes ... 5 = Sábado, 6 = Domingo)
+      const weekdayMap = {};
+      const saturdays = [];
+      const sundays = [];
+
+      daysArray.forEach(day => {
+        const jsDay = new Date(year, month - 1, day).getDay(); // 0=Dom, 1=Lun ... 6=Sáb
+        const monBasedIdx = (jsDay + 6) % 7;
+        weekdayMap[day] = monBasedIdx;
+        if (monBasedIdx === 5) saturdays.push(day);
+        if (monBasedIdx === 6) sundays.push(day);
+      });
+
+      const firstDayMonIdx = weekdayMap[1];
+      const lastDayMonIdx = weekdayMap[daysCount];
+
+      return {
+        key: monthKey,
+        year,
+        month,
+        monthName: MONTH_NAMES[month - 1],
+        label: `${MONTH_NAMES[month - 1]} ${year}`,
+        daysCount,
+        daysArray,
+        weekdayMap,
+        saturdays,
+        sundays,
+        firstDayMonIdx,
+        lastDayMonIdx
+      };
+    }
+
+    function ensurePersonRecord(monthKey, personId) {
+      if (!state.monthlyRecords[monthKey]) {
+        state.monthlyRecords[monthKey] = {};
+      }
+      if (!state.monthlyRecords[monthKey][personId]) {
+        state.monthlyRecords[monthKey][personId] = {
+          birthday: false,
+          birthdayDay: null,
+          freeSaturdays: [],
+          vacationDays: [],
+          vacationNote: ''
+        };
+      }
+      return state.monthlyRecords[monthKey][personId];
+    }
+
+    function getActiveRosterForMonth(monthKey) {
+      // Devuelve colaboradores activos en ese mes (creados en o antes del mes seleccionado)
+      return state.roster.filter(person => {
+        const from = person.createdFromMonth || '2026-12';
+        return from <= monthKey;
+      });
+    }
+
+    function formatVacationSummary(rec) {
+      if (rec.vacationNote && rec.vacationNote.trim() !== '') {
+        return rec.vacationNote;
+      }
+      if (rec.vacationDays && rec.vacationDays.length > 0) {
+        return rec.vacationDays.slice().sort((a, b) => a - b).join(', ');
+      }
+      return 'Sin vacaciones';
+    }
+
+    function getDayStatus(person, rec, day, meta) {
+      const wIdx = meta.weekdayMap[day];
+      const isSat = wIdx === 5;
+      const isSun = wIdx === 6;
+      const isOnVacation = rec.vacationDays.includes(day);
+      const isBirthdayDay = rec.birthday && Number(rec.birthdayDay) === day;
+
+      if (isSat) {
+        const isMarkedFree = rec.freeSaturdays.includes(day);
+        if (isMarkedFree && isOnVacation) {
+          return { code: 'V+S', covers: false, isVacation: true, isFreeSat: true, isBirthdayDay };
+        }
+        if (isOnVacation && !isMarkedFree) {
+          return { code: 'VAC', covers: false, isVacation: true, isFreeSat: false, isBirthdayDay };
+        }
+        if (isMarkedFree) {
+          return { code: 'LIBRE', covers: false, isVacation: false, isFreeSat: true, isBirthdayDay };
+        }
+        return { code: 'CUBRE', covers: true, isVacation: false, isFreeSat: false, isBirthdayDay };
+      }
+
+      if (isSun) {
+        return {
+          code: isOnVacation ? 'VAC_DOM' : 'DOM',
+          covers: false,
+          isVacation: isOnVacation,
+          isFreeSat: false,
+          isBirthdayDay
+        };
+      }
+
+      if (isOnVacation) {
+        return { code: 'VAC', covers: false, isVacation: true, isFreeSat: false, isBirthdayDay };
+      }
+
+      return { code: 'ACTIVO', covers: true, isVacation: false, isFreeSat: false, isBirthdayDay };
+    }
+
+    function hasPersonAnyAlert(person, rec, meta) {
+      if (rec.freeSaturdays.length > 2) return true;
+      for (const sat of meta.saturdays) {
+        if (rec.vacationDays.includes(sat)) return true;
+      }
+      return false;
+    }
+
+    function getFilteredStaffForMonth(monthKey) {
+      const meta = getMonthMeta(monthKey);
+      const activeRoster = getActiveRosterForMonth(monthKey);
+
+      return activeRoster.filter(person => {
+        const rec = ensurePersonRecord(monthKey, person.id);
+        const matchesTeam = state.filterTeam === 'ALL' || person.team === state.filterTeam;
+        const matchesCompany = state.filterCompany === 'ALL' || person.company === state.filterCompany;
+        const matchesSearch = person.name.toLowerCase().includes(state.filterSearch.trim().toLowerCase());
+        const matchesBirthday = !state.filterBirthdaysOnly || Boolean(rec.birthday);
+        const matchesAlerts = !state.filterAlertsOnly || hasPersonAnyAlert(person, rec, meta);
+
+        return matchesTeam && matchesCompany && matchesSearch && matchesBirthday && matchesAlerts;
+      });
+    }
+
+    function getAnalysisForMonth(monthKey) {
+      const meta = getMonthMeta(monthKey);
+      const activeRoster = getActiveRosterForMonth(monthKey);
+
+      const exceedsRule = [];
+      const saturdayVacationOverlaps = [];
+      const birthdayList = [];
+
+      activeRoster.forEach(person => {
+        const rec = ensurePersonRecord(monthKey, person.id);
+
+        if (rec.birthday) {
+          birthdayList.push({ person, birthdayDay: rec.birthdayDay });
+        }
+
+        if (rec.freeSaturdays.length > 2) {
+          const sortedFree = rec.freeSaturdays.slice().sort((a, b) => a - b);
+          exceedsRule.push({
+            person,
+            freeCount: sortedFree.length,
+            freeDays: sortedFree.map(s => `Sáb ${s}`)
+          });
+        }
+
+        meta.saturdays.forEach(sat => {
+          const isMarkedFree = rec.freeSaturdays.includes(sat);
+          const isOnVacation = rec.vacationDays.includes(sat);
+          const vacSummary = formatVacationSummary(rec);
+
+          if (isOnVacation && !isMarkedFree) {
+            saturdayVacationOverlaps.push({
+              type: 'UNCHECKED_VACATION',
+              person,
+              sat,
+              title: `Sábado ${sat} aparece cubriendo, pero está de vacaciones`,
+              description: `Tiene marcado como laboral el Sábado ${sat} de ${meta.monthName}, pero está de vacaciones (${vacSummary}). No podrá cubrir.`
+            });
+          } else if (isOnVacation && isMarkedFree) {
+            saturdayVacationOverlaps.push({
+              type: 'DOUBLE_COUNT',
+              person,
+              sat,
+              title: `Sábado ${sat} marcado libre coincide con día de vacaciones`,
+              description: `El Sábado ${sat} de ${meta.monthName} cuenta como sábado libre marcado y también está en vacaciones (${vacSummary}).`
+            });
+          }
+        });
+      });
+
+      // Días hábiles críticos
+      const teamsInMonth = [...new Set(activeRoster.map(p => p.team))];
+      const criticalWorkdays = [];
+
+      meta.daysArray.forEach(day => {
+        const wIdx = meta.weekdayMap[day];
+        if (wIdx === 5 || wIdx === 6) return;
+
+        const vacPeople = activeRoster.filter(p => ensurePersonRecord(monthKey, p.id).vacationDays.includes(day));
+        const teamRisks = [];
+
+        teamsInMonth.forEach(team => {
+          const members = activeRoster.filter(p => p.team === team);
+          if (members.length === 0) return;
+          const available = members.filter(p => !ensurePersonRecord(monthKey, p.id).vacationDays.includes(day));
+          if (available.length <= 1 && vacPeople.length > 0) {
+            teamRisks.push({
+              team,
+              availableCount: available.length,
+              totalCount: members.length
+            });
+          }
+        });
+
+        const halfStaffThreshold = Math.max(4, Math.ceil(activeRoster.length * 0.45));
+        if (vacPeople.length >= halfStaffThreshold || (vacPeople.length >= 3 && teamRisks.length > 0)) {
+          criticalWorkdays.push({
+            day,
+            weekdayName: WEEKDAY_FULL[wIdx],
+            vacCount: vacPeople.length,
+            activeCount: activeRoster.length - vacPeople.length,
+            teamRisks
+          });
+        }
+      });
+
+      return { exceedsRule, saturdayVacationOverlaps, criticalWorkdays, birthdayList };
+    }
+
+    // =========================================================================
+    // 4. ACTUALIZACIÓN DE CONTROLES DE NAVEGACIÓN Y FILTROS
+    // =========================================================================
+    function syncHeaderAndFilters() {
+      const meta = getMonthMeta(state.selectedMonthKey);
+      document.getElementById('headerMonthBadge').textContent = meta.label;
+      document.getElementById('monthSelector').value = state.selectedMonthKey;
+
+      const currentIdx = AVAILABLE_MONTHS.findIndex(m => m.key === state.selectedMonthKey);
+      document.getElementById('btnPrevMonth').disabled = currentIdx <= 0;
+      document.getElementById('btnNextMonth').disabled = currentIdx >= AVAILABLE_MONTHS.length - 1;
+
+      document.getElementById('saturdaysSummaryText').textContent =
+        `Sábados de ${meta.label}: ${meta.saturdays.join(', ')} (${meta.saturdays.length} sábados)`;
+
+      // Actualizar opciones dinámicas de Equipo y Empresa
+      const activeRoster = getActiveRosterForMonth(state.selectedMonthKey);
+      const uniqueTeams = [...new Set(activeRoster.map(p => p.team))];
+      const uniqueCompanies = [...new Set(activeRoster.map(p => p.company))];
+
+      const filterTeamEl = document.getElementById('filterTeam');
+      const prevTeam = state.filterTeam;
+      filterTeamEl.innerHTML = `<option value="ALL">Equipo: Todos (${uniqueTeams.length})</option>` +
+        uniqueTeams.map(t => `<option value="${t}">${getTeamStyle(t).emoji} ${t}</option>`).join('');
+      filterTeamEl.value = uniqueTeams.includes(prevTeam) ? prevTeam : 'ALL';
+      state.filterTeam = filterTeamEl.value;
+
+      const filterCompanyEl = document.getElementById('filterCompany');
+      const prevComp = state.filterCompany;
+      filterCompanyEl.innerHTML = `<option value="ALL">Empresa: Todas</option>` +
+        uniqueCompanies.map(c => `<option value="${c}">${c}</option>`).join('');
+      filterCompanyEl.value = uniqueCompanies.includes(prevComp) ? prevComp : 'ALL';
+      state.filterCompany = filterCompanyEl.value;
+
+      // Estilos visuales de botones filtro rápido
+      const btnBday = document.getElementById('btnFilterBirthdays');
+      if (state.filterBirthdaysOnly) {
+        btnBday.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-pink-300 bg-pink-100 text-pink-900 shadow-xs transition';
+      } else {
+        btnBday.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-pink-50 hover:border-pink-200 hover:text-pink-800 transition';
+      }
+
+      const btnAlerts = document.getElementById('btnFilterAlertsOnly');
+      if (state.filterAlertsOnly) {
+        btnAlerts.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-rose-300 bg-rose-100 text-rose-900 shadow-xs transition';
+      } else {
+        btnAlerts.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-semibold border border-slate-200 bg-slate-50 text-slate-700 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-800 transition';
+      }
+    }
+
+    // =========================================================================
+    // 5. RENDERIZADO DE 5 TARJETAS KPI
+    // =========================================================================
+    function renderKPIs() {
+      const meta = getMonthMeta(state.selectedMonthKey);
+      const activeRoster = getActiveRosterForMonth(state.selectedMonthKey);
+      const { exceedsRule, saturdayVacationOverlaps, criticalWorkdays, birthdayList } = getAnalysisForMonth(state.selectedMonthKey);
+
+      const sistematicaCount = activeRoster.filter(p => p.company === 'Sistematica').length;
+      const bancoCount = activeRoster.filter(p => p.company === 'Banco').length;
+
+      // Cobertura en sábados del mes
+      const satCoverages = meta.saturdays.map(sat => {
+        return activeRoster.filter(p => {
+          const rec = ensurePersonRecord(state.selectedMonthKey, p.id);
+          return getDayStatus(p, rec, sat, meta).covers;
+        }).length;
+      });
+      const minSatCov = satCoverages.length ? Math.min(...satCoverages) : 0;
+      const maxSatCov = satCoverages.length ? Math.max(...satCoverages) : 0;
+
+      const totalAlerts = exceedsRule.length + saturdayVacationOverlaps.length + criticalWorkdays.length;
+      document.getElementById('alertBadgeCount').textContent = totalAlerts;
+
+      const bdayNames = birthdayList.map(b =>
+        b.birthdayDay ? `${b.person.name.split(' ')[0]} (${b.birthdayDay})` : b.person.name.split(' ')[0]
+      );
+
+      document.getElementById('kpiSection').innerHTML = `
+        <!-- KPI 1: Total Colaboradores -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex items-start justify-between">
+          <div>
+            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Plantilla Activa</p>
+            <p class="text-2xl font-extrabold text-slate-900 mt-1">${activeRoster.length}</p>
+            <div class="flex items-center gap-1.5 mt-2 text-[11px] flex-wrap">
+              <span class="px-2 py-0.5 rounded-md bg-sky-50 text-sky-700 font-semibold">${sistematicaCount} Sist.</span>
+              <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-semibold">${bancoCount} Banco</span>
+            </div>
+          </div>
+          <div class="p-2 rounded-xl bg-indigo-50 text-indigo-600">
+            <i data-lucide="users" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <!-- KPI 2: Cumpleañeros del Mes 🎂 -->
+        <div onclick="toggleBirthdayQuickFilter()" class="cursor-pointer bg-white rounded-2xl border ${birthdayList.length > 0 ? 'border-pink-200 bg-pink-50/30' : 'border-slate-200'} p-4 shadow-sm hover:shadow-md transition flex items-start justify-between">
+          <div class="min-w-0 pr-2">
+            <p class="text-[11px] font-bold text-pink-800 uppercase tracking-wider">Cumpleaños ${meta.monthName}</p>
+            <p class="text-2xl font-extrabold text-pink-600 mt-1">${birthdayList.length} <span class="text-base">🎂</span></p>
+            <p class="text-xs text-pink-900 font-medium mt-2 truncate" title="${bdayNames.join(', ')}">
+              ${bdayNames.length > 0 ? bdayNames.join(', ') : 'Haz clic en 🎂 para agregar'}
+            </p>
+          </div>
+          <div class="p-2 rounded-xl bg-pink-100 text-pink-600 shrink-0">
+            <i data-lucide="cake" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <!-- KPI 3: Cobertura en Sábados -->
+        <div onclick="switchTab('sabados')" class="cursor-pointer bg-white rounded-2xl border border-slate-200 p-4 shadow-sm hover:shadow-md transition flex items-start justify-between">
+          <div>
+            <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Cobertura Sábados</p>
+            <p class="text-2xl font-extrabold text-emerald-600 mt-1">${minSatCov} – ${maxSatCov} <span class="text-xs font-semibold text-slate-500">pers.</span></p>
+            <p class="text-xs text-slate-500 mt-2">
+              ${meta.saturdays.length} sábados en ${meta.monthName}
+            </p>
+          </div>
+          <div class="p-2 rounded-xl bg-emerald-50 text-emerald-600">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <!-- KPI 4: Exceden 2 Sábados Libres -->
+        <div onclick="switchTab('alertas')" class="cursor-pointer bg-white rounded-2xl border ${exceedsRule.length > 0 ? 'border-rose-200 bg-rose-50/30' : 'border-slate-200'} p-4 shadow-sm hover:shadow-md transition flex items-start justify-between">
+          <div class="min-w-0 pr-2">
+            <p class="text-[11px] font-bold ${exceedsRule.length > 0 ? 'text-rose-700' : 'text-slate-500'} uppercase tracking-wider">Exceden 2 Sábados</p>
+            <p class="text-2xl font-extrabold ${exceedsRule.length > 0 ? 'text-rose-600' : 'text-slate-900'} mt-1">${exceedsRule.length}</p>
+            <p class="text-xs ${exceedsRule.length > 0 ? 'text-rose-700 font-medium' : 'text-slate-500'} mt-2 truncate">
+              ${exceedsRule.length > 0 ? exceedsRule.map(e => e.person.name.split(' ')[0]).join(', ') : 'Cumplen regla (≤2)'}
+            </p>
+          </div>
+          <div class="p-2 rounded-xl ${exceedsRule.length > 0 ? 'bg-rose-100 text-rose-600' : 'bg-slate-100 text-slate-500'} shrink-0">
+            <i data-lucide="alert-octagon" class="w-5 h-5"></i>
+          </div>
+        </div>
+
+        <!-- KPI 5: Traslapes Vacaciones + Sábado -->
+        <div onclick="switchTab('alertas')" class="cursor-pointer bg-white rounded-2xl border ${saturdayVacationOverlaps.length > 0 ? 'border-purple-200 bg-purple-50/30' : 'border-slate-200'} p-4 shadow-sm hover:shadow-md transition flex items-start justify-between">
+          <div class="min-w-0 pr-2">
+            <p class="text-[11px] font-bold ${saturdayVacationOverlaps.length > 0 ? 'text-purple-800' : 'text-slate-500'} uppercase tracking-wider">Cruces Vac. + Sáb.</p>
+            <p class="text-2xl font-extrabold ${saturdayVacationOverlaps.length > 0 ? 'text-purple-700' : 'text-slate-900'} mt-1">${saturdayVacationOverlaps.length}</p>
+            <p class="text-xs ${saturdayVacationOverlaps.length > 0 ? 'text-purple-800 font-medium' : 'text-slate-500'} mt-2 truncate">
+              ${saturdayVacationOverlaps.length > 0 ? saturdayVacationOverlaps.map(o => `${o.person.name.split(' ')[0]} (S${o.sat})`).join(', ') : 'Sin cruces'}
+            </p>
+          </div>
+          <div class="p-2 rounded-xl ${saturdayVacationOverlaps.length > 0 ? 'bg-purple-100 text-purple-700' : 'bg-slate-100 text-slate-500'} shrink-0">
+            <i data-lucide="git-merge" class="w-5 h-5"></i>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 6. PESTAÑA 1: CRONOGRAMA COMPLETO (DÍAS 1..N DEL MES)
+    // =========================================================================
+    function renderGanttTimeline() {
+      const meta = getMonthMeta(state.selectedMonthKey);
+      const activeRoster = getActiveRosterForMonth(state.selectedMonthKey);
+      const filteredStaff = getFilteredStaffForMonth(state.selectedMonthKey);
+
+      document.getElementById('ganttTitle').innerHTML = `
+        <i data-lucide="calendar-range" class="w-5 h-5 text-indigo-600"></i>
+        <span>Matriz Mensual Integrada — ${meta.label} (${meta.daysCount} días)</span>
+      `;
+      document.getElementById('ganttCountLabel').textContent = `${filteredStaff.length} de ${activeRoster.length} colaboradores`;
+
+      const dayHeadersHTML = meta.daysArray.map(day => {
+        const wIdx = meta.weekdayMap[day];
+        const isSat = wIdx === 5;
+        const isSun = wIdx === 6;
+        const isChristmas = meta.month === 12 && day === 25;
+        const isNewYear = meta.month === 1 && day === 1;
+
+        let thBg = 'bg-slate-900 text-slate-200 hover:bg-slate-800';
+        if (isSat) thBg = 'bg-indigo-800 text-white hover:bg-indigo-700';
+        else if (isSun) thBg = 'bg-slate-800 text-slate-400 hover:bg-slate-700';
+        else if (isChristmas || isNewYear) thBg = 'bg-rose-900 text-rose-100 hover:bg-rose-800';
+
+        return `
+          <th
+            onclick="openDayModal(${day})"
+            title="Clic para ver detalle del ${WEEKDAY_FULL[wIdx]} ${day} de ${meta.label}"
+            class="cursor-pointer py-2 px-1 text-center min-w-[38px] border-l border-slate-700/70 transition select-none ${thBg}">
+            <div class="text-[10px] font-medium opacity-80">${WEEKDAY_SHORT[wIdx]}</div>
+            <div class="text-xs font-extrabold mt-0.5">${day}</div>
+          </th>
+        `;
+      }).join('');
+
+      document.getElementById('ganttTableHead').innerHTML = `
+        <tr class="bg-slate-950 text-white text-[11px] uppercase tracking-wider">
+          <th class="sticky left-0 z-20 bg-slate-950 py-3 px-3 font-semibold min-w-[105px]">Equipo</th>
+          <th class="sticky left-[105px] z-20 bg-slate-950 py-3 px-3 font-semibold min-w-[205px]">Colaborador & 🎂</th>
+          <th class="py-3 px-2.5 font-semibold min-w-[92px]">Empresa</th>
+          <th class="py-3 px-3 font-semibold min-w-[170px]">Nota Vacaciones</th>
+          <th class="sticky left-[310px] xl:static z-20 bg-slate-950 py-3 px-2 font-semibold text-center min-w-[64px] sticky-col-shadow">Sáb.</th>
+          ${dayHeadersHTML}
+        </tr>
+      `;
+
+      if (filteredStaff.length === 0) {
+        document.getElementById('ganttTableBody').innerHTML = `
+          <tr>
+            <td colspan="${5 + meta.daysCount}" class="py-12 text-center text-slate-500">
+              No hay colaboradores que coincidan con los filtros actuales.
+            </td>
+          </tr>
+        `;
+        document.getElementById('ganttTableFoot').innerHTML = '';
+        document.getElementById('criticalDaysStrip').innerHTML = '';
+        return;
+      }
+
+      const bodyRowsHTML = filteredStaff.map(person => {
+        const rec = ensurePersonRecord(state.selectedMonthKey, person.id);
+        const teamStyle = getTeamStyle(person.team);
+        const freeCount = rec.freeSaturdays.length;
+        const exceeds = freeCount > 2;
+        const vacSummary = formatVacationSummary(rec);
+
+        const dayCellsHTML = meta.daysArray.map(day => {
+          const st = getDayStatus(person, rec, day, meta);
+          const isSat = meta.weekdayMap[day] === 5;
+          const isSun = meta.weekdayMap[day] === 6;
+
+          let specialVacLabel = 'VAC';
+          if (person.id === 'miguel-escobar' && state.selectedMonthKey === '2026-12' && st.code === 'VAC') {
+            if (day >= 20 && day <= 25) specialVacLabel = '👰';
+            else if (day >= 28 && day <= 31) specialVacLabel = '🌴';
+          }
+
+          if (st.code === 'V+S') {
+            return `
+              <td class="p-0.5 text-center border-l border-slate-200 bg-indigo-50/40">
+                <button type="button" onclick="handleGanttCellClick('${person.id}', ${day})"
+                  title="${person.name} — Sábado ${day} ${meta.monthName}: Vacaciones + Sábado Libre (Clic para alternar)"
+                  class="w-full h-8 rounded-md bg-purple-600 hover:bg-purple-700 text-white font-extrabold text-[10px] shadow-xs transition flex items-center justify-center relative">
+                  V+S
+                  ${st.isBirthdayDay ? '<span class="absolute -top-1 -right-1 text-[10px]">🎂</span>' : ''}
+                </button>
+              </td>
+            `;
+          }
+
+          if (st.code === 'VAC') {
+            return `
+              <td class="p-0.5 text-center border-l border-slate-200 ${isSat ? 'bg-indigo-50/40' : ''}">
+                <button type="button" onclick="handleGanttCellClick('${person.id}', ${day})"
+                  title="${person.name} — ${WEEKDAY_FULL[meta.weekdayMap[day]]} ${day} ${meta.monthName}: VACACIONES (Clic para quitar)"
+                  class="w-full h-8 rounded-md bg-amber-500 hover:bg-amber-600 text-white font-bold text-[10px] shadow-xs transition flex items-center justify-center relative">
+                  ${specialVacLabel}
+                  ${st.isBirthdayDay ? '<span class="absolute -top-1 -right-1 text-[10px]">🎂</span>' : ''}
+                </button>
+              </td>
+            `;
+          }
+
+          if (st.code === 'LIBRE') {
+            return `
+              <td class="p-0.5 text-center border-l border-slate-200 bg-indigo-50/40">
+                <button type="button" onclick="handleGanttCellClick('${person.id}', ${day})"
+                  title="${person.name} — Sábado ${day} ${meta.monthName}: SÁBADO LIBRE (Clic para alternar)"
+                  class="w-full h-8 rounded-md bg-sky-600 hover:bg-sky-700 text-white font-bold text-[9px] tracking-tighter shadow-xs transition flex items-center justify-center relative">
+                  LIBRE
+                  ${st.isBirthdayDay ? '<span class="absolute -top-1 -right-1 text-[10px]">🎂</span>' : ''}
+                </button>
+              </td>
+            `;
+          }
+
+          if (st.code === 'CUBRE') {
+            return `
+              <td class="p-0.5 text-center border-l border-slate-200 bg-indigo-50/40">
+                <button type="button" onclick="handleGanttCellClick('${person.id}', ${day})"
+                  title="${person.name} — Sábado ${day} ${meta.monthName}: CUBRE / TRABAJA (Clic para alternar)"
+                  class="w-full h-8 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[9px] tracking-tighter shadow-xs transition flex items-center justify-center relative">
+                  CUBRE
+                  ${st.isBirthdayDay ? '<span class="absolute -top-1 -right-1 text-[10px]">🎂</span>' : ''}
+                </button>
+              </td>
+            `;
+          }
+
+          if (isSun) {
+            return `
+              <td class="p-0.5 text-center border-l border-slate-200 bg-slate-100/90">
+                <div title="${person.name} — Domingo ${day} ${meta.monthName}"
+                  class="w-full h-8 rounded-md flex items-center justify-center text-[10px] ${st.isBirthdayDay ? 'bg-pink-100 border border-pink-300' : st.isVacation ? 'bg-amber-200/70 text-amber-900 font-bold' : 'text-slate-300'}">
+                  ${st.isBirthdayDay ? '🎂' : st.isVacation ? '🌴' : '—'}
+                </div>
+              </td>
+            `;
+          }
+
+          // Día hábil activo (ACTIVO)
+          if (st.isBirthdayDay) {
+            return `
+              <td class="p-0.5 text-center border-l border-slate-100">
+                <button type="button" onclick="handleGanttCellClick('${person.id}', ${day})"
+                  title="${person.name} — 🎂 ¡Cumpleaños el ${day} de ${meta.monthName}! (Clic para marcar vacaciones)"
+                  class="w-full h-8 rounded-md bg-pink-100 hover:bg-pink-200 border border-pink-300 text-pink-900 transition flex items-center justify-center text-xs shadow-xs">
+                  🎂
+                </button>
+              </td>
+            `;
+          }
+
+          return `
+            <td class="p-0.5 text-center border-l border-slate-100">
+              <button type="button" onclick="handleGanttCellClick('${person.id}', ${day})"
+                title="${person.name} — ${WEEKDAY_FULL[meta.weekdayMap[day]]} ${day} ${meta.monthName}: Activo (Clic para marcar vacaciones)"
+                class="w-full h-8 rounded-md bg-slate-50 hover:bg-amber-100 text-slate-300 hover:text-amber-700 transition flex items-center justify-center text-xs">
+                •
+              </button>
+            </td>
+          `;
+        }).join('');
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition-colors group">
+            <!-- Equipo (Sticky) -->
+            <td class="sticky left-0 z-10 bg-white group-hover:bg-slate-50 py-2 px-3 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold border ${teamStyle.badgeBg}">
+                <span>${teamStyle.emoji}</span>
+                <span>${person.team}</span>
+              </span>
+            </td>
+
+            <!-- Colaborador + Botón Pastel 🎂 + Botón Editar (Sticky) -->
+            <td class="sticky left-[105px] z-10 bg-white group-hover:bg-slate-50 py-2 px-3 whitespace-nowrap">
+              <div class="flex items-center justify-between gap-1.5">
+                <button type="button" onclick="openEditStaffModal('${person.id}')" title="Clic para editar colaborador" class="font-semibold text-slate-900 hover:text-indigo-600 truncate max-w-[132px] text-left transition">
+                  ${person.name}
+                </button>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button
+                    type="button"
+                    onclick="togglePersonBirthday('${person.id}')"
+                    title="${rec.birthday ? `🎂 Cumpleaños activo en ${meta.monthName}${rec.birthdayDay ? ' (día ' + rec.birthdayDay + ')' : ''} — Clic para quitar` : `Clic para marcar cumpleaños 🎂 en ${meta.monthName}`}"
+                    class="px-1.5 py-0.5 rounded-lg text-xs transition flex items-center gap-0.5 ${rec.birthday
+                      ? 'bg-pink-100 text-pink-800 border border-pink-300 shadow-2xs font-bold'
+                      : 'opacity-40 group-hover:opacity-100 bg-slate-100 hover:bg-pink-100 text-slate-500 hover:text-pink-700 border border-transparent hover:border-pink-200'}">
+                    <span>${rec.birthday ? '🎂' : '+🎂'}</span>
+                    ${rec.birthday && rec.birthdayDay ? `<span class="text-[10px]">${rec.birthdayDay}</span>` : ''}
+                  </button>
+                  <button type="button" onclick="openEditStaffModal('${person.id}')" title="Editar colaborador" class="opacity-0 group-hover:opacity-100 p-1 rounded text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 transition">
+                    <i data-lucide="pencil" class="w-3 h-3"></i>
+                  </button>
+                </div>
+              </div>
+            </td>
+
+            <!-- Empresa -->
+            <td class="py-2 px-2.5 whitespace-nowrap">
+              <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${person.company === 'Banco' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-sky-50 text-sky-700 border-sky-200'}">
+                ${person.company}
+              </span>
+            </td>
+
+            <!-- Nota Vacaciones -->
+            <td class="py-2 px-3 max-w-[175px]">
+              <div class="truncate text-[11px] ${rec.vacationDays.length > 0 ? 'text-amber-900 font-medium' : 'text-slate-400 italic'}" title="${vacSummary}">
+                ${vacSummary}
+              </div>
+            </td>
+
+            <!-- Contador Sábados X/2 -->
+            <td class="sticky left-[310px] xl:static z-10 bg-white group-hover:bg-slate-50 py-2 px-2 text-center whitespace-nowrap sticky-col-shadow">
+              <span class="inline-flex items-center justify-center px-2 py-0.5 rounded-full text-[11px] font-extrabold ${exceeds ? 'bg-rose-100 text-rose-700 border border-rose-300' : 'bg-slate-100 text-slate-700 border border-slate-200'}">
+                ${freeCount}/2
+              </span>
+            </td>
+
+            <!-- Celdas Diarias -->
+            ${dayCellsHTML}
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('ganttTableBody').innerHTML = bodyRowsHTML;
+
+      // Fila inferior de Cobertura Activa por Día
+      const activeTotalsCells = meta.daysArray.map(day => {
+        const wIdx = meta.weekdayMap[day];
+        const isSun = wIdx === 6;
+        const isSat = wIdx === 5;
+
+        if (isSun) {
+          return `
+            <td onclick="openDayModal(${day})" class="cursor-pointer py-2 px-1 text-center border-l border-slate-200 bg-slate-100 text-slate-400 text-[10px]" title="Domingo ${day} ${meta.monthName}">
+              Dom
+            </td>
+          `;
+        }
+
+        const activeCount = filteredStaff.filter(p => {
+          const rec = ensurePersonRecord(state.selectedMonthKey, p.id);
+          return getDayStatus(p, rec, day, meta).covers;
+        }).length;
+        const absentCount = filteredStaff.length - activeCount;
+
+        const ratio = filteredStaff.length > 0 ? activeCount / filteredStaff.length : 1;
+        let cellColor = 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100';
+        if (isSat) {
+          cellColor = 'bg-indigo-100 text-indigo-900 hover:bg-indigo-200';
+        } else if (absentCount > 0 && ratio <= 0.45) {
+          cellColor = 'bg-rose-100 text-rose-800 font-extrabold hover:bg-rose-200';
+        } else if (absentCount > 0 && ratio <= 0.65) {
+          cellColor = 'bg-amber-100 text-amber-900 font-bold hover:bg-amber-200';
+        }
+
+        return `
+          <td onclick="openDayModal(${day})"
+            title="${WEEKDAY_FULL[wIdx]} ${day} ${meta.monthName}: ${activeCount} trabajando, ${absentCount} ausentes"
+            class="cursor-pointer py-2 px-1 text-center border-l border-slate-200 transition ${cellColor}">
+            <div class="text-xs font-extrabold leading-none">${activeCount}</div>
+            <div class="text-[9px] opacity-75 mt-0.5">-${absentCount}</div>
+          </td>
+        `;
+      }).join('');
+
+      document.getElementById('ganttTableFoot').innerHTML = `
+        <tr>
+          <td colspan="5" class="sticky left-0 z-10 bg-slate-100 py-2.5 px-4 text-slate-800 font-bold sticky-col-shadow">
+            <div class="flex items-center justify-between">
+              <span>Cobertura Activa / Ausentes por Día (1–${meta.daysCount})</span>
+              <span class="text-[11px] font-normal text-slate-500">Clic en un día para inspeccionar</span>
+            </div>
+          </td>
+          ${activeTotalsCells}
+        </tr>
+      `;
+
+      // Días críticos del mes
+      const { criticalWorkdays } = getAnalysisForMonth(state.selectedMonthKey);
+      if (criticalWorkdays.length > 0) {
+        document.getElementById('criticalDaysStrip').classList.remove('hidden');
+        document.getElementById('criticalDaysStrip').innerHTML = `
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class="p-1.5 rounded-lg bg-amber-100 text-amber-700">
+                <i data-lucide="alert-circle" class="w-4 h-4"></i>
+              </span>
+              <div>
+                <h3 class="text-xs sm:text-sm font-bold text-slate-800">Días Hábiles con Alta Demanda de Vacaciones en ${meta.label}:</h3>
+                <p class="text-[11px] text-slate-500">Haz clic en cualquier fecha para inspeccionar la disponibilidad por equipo</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              ${criticalWorkdays.map(cd => `
+                <button type="button" onclick="openDayModal(${cd.day})"
+                  class="px-3 py-1.5 rounded-xl text-xs font-semibold border transition flex items-center gap-1.5 ${cd.vacCount >= 6 ? 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-200' : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-200'}">
+                  <span>${cd.weekdayName.slice(0, 3)} ${cd.day}:</span>
+                  <span class="font-extrabold">${cd.vacCount} vac.</span>
+                  <span class="opacity-75">(${cd.activeCount} activos)</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      } else {
+        document.getElementById('criticalDaysStrip').classList.add('hidden');
+      }
+    }
+
+    function togglePersonBirthday(personId) {
+      const meta = getMonthMeta(state.selectedMonthKey);
+      const person = state.roster.find(p => p.id === personId);
+      const rec = ensurePersonRecord(state.selectedMonthKey, personId);
+      rec.birthday = !rec.birthday;
+      if (!rec.birthday) rec.birthdayDay = null;
+      savePersistedData();
+      renderAll();
+      showToast(rec.birthday
+        ? `🎂 ¡Cumpleaños activado para ${person.name} en ${meta.label}!`
+        : `Cumpleaños desactivado para ${person.name} en ${meta.label}`);
+    }
+
+    function handleGanttCellClick(personId, day) {
+      const meta = getMonthMeta(state.selectedMonthKey);
+      const person = state.roster.find(p => p.id === personId);
+      const rec = ensurePersonRecord(state.selectedMonthKey, personId);
+      if (!person) return;
+
+      const wIdx = meta.weekdayMap[day];
+      if (wIdx === 5) {
+        // Sábado: Trabaja -> Sábado Libre -> Vacaciones -> Trabaja
+        const isFree = rec.freeSaturdays.includes(day);
+        const isVac = rec.vacationDays.includes(day);
+
+        if (!isFree && !isVac) {
+          rec.freeSaturdays.push(day);
+          rec.freeSaturdays.sort((a, b) => a - b);
+          showToast(`${person.name} — Sábado ${day} ${meta.monthName}: Sábado Libre`);
+        } else if (isFree && !isVac) {
+          rec.freeSaturdays = rec.freeSaturdays.filter(d => d !== day);
+          rec.vacationDays.push(day);
+          rec.vacationDays.sort((a, b) => a - b);
+          showToast(`${person.name} — Sábado ${day} ${meta.monthName}: Vacaciones`);
+        } else {
+          rec.freeSaturdays = rec.freeSaturdays.filter(d => d !== day);
+          rec.vacationDays = rec.vacationDays.filter(d => d !== day);
+          showToast(`${person.name} — Sábado ${day} ${meta.monthName}: Cubre / Trabaja`);
+        }
+      } else if (wIdx !== 6) {
+        // Lunes a Viernes: alternar vacaciones
+        const idx = rec.vacationDays.indexOf(day);
+        if (idx === -1) {
+          rec.vacationDays.push(day);
+          rec.vacationDays.sort((a, b) => a - b);
+          showToast(`${person.name} — ${WEEKDAY_FULL[wIdx]} ${day} ${meta.monthName}: Vacaciones`);
+        } else {
+          rec.vacationDays.splice(idx, 1);
+          showToast(`${person.name} — ${WEEKDAY_FULL[wIdx]} ${day} ${meta.monthName}: Activo`);
+        }
+      }
+
+      savePersistedData();
+      renderAll();
+    }
+
+    // =========================================================================
+    // 7. PESTAÑA 2: COBERTURA DE SÁBADOS
+    // =========================================================================
+    function renderSaturdayViews() {
+      const meta = getMonthMeta(state.selectedMonthKey);
+      const activeRoster = getActiveRosterForMonth(state.selectedMonthKey);
+      const filteredStaff = getFilteredStaffForMonth(state.selectedMonthKey);
+
+      document.getElementById('saturdaysSectionTitle').innerHTML = `
+        <i data-lucide="shield-check" class="w-5 h-5 text-indigo-600"></i>
+        <span>Desglose Operativo por Sábado y Equipo — ${meta.label}</span>
+      `;
+      document.getElementById('matrixCountLabel').textContent = `Mostrando ${filteredStaff.length} de ${activeRoster.length} colaboradores`;
+
+      const visibleTeams = state.filterTeam === 'ALL'
+        ? [...new Set(activeRoster.map(p => p.team))]
+        : [state.filterTeam];
+
+      const gridEl = document.getElementById('saturdayCardsGrid');
+      gridEl.className = meta.saturdays.length >= 5
+        ? 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5'
+        : 'grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4';
+
+      gridEl.innerHTML = meta.saturdays.map(sat => {
+        let totalCovers = 0;
+        let totalAbsent = 0;
+
+        filteredStaff.forEach(p => {
+          const rec = ensurePersonRecord(state.selectedMonthKey, p.id);
+          if (getDayStatus(p, rec, sat, meta).covers) totalCovers++;
+          else totalAbsent++;
+        });
+
+        const uncoveredTeams = visibleTeams.filter(team => {
+          const members = filteredStaff.filter(p => p.team === team);
+          if (members.length === 0) return false;
+          return members.every(p => !getDayStatus(p, ensurePersonRecord(state.selectedMonthKey, p.id), sat, meta).covers);
+        });
+
+        const teamsHTML = visibleTeams.map(team => {
+          const style = getTeamStyle(team);
+          const members = filteredStaff.filter(p => p.team === team);
+          if (members.length === 0) return '';
+
+          const covering = [];
+          const absent = [];
+
+          members.forEach(p => {
+            const rec = ensurePersonRecord(state.selectedMonthKey, p.id);
+            const st = getDayStatus(p, rec, sat, meta);
+            if (st.covers) covering.push({ person: p, rec, st });
+            else absent.push({ person: p, rec, st });
+          });
+
+          const noCoverage = covering.length === 0;
+
+          return `
+            <div class="py-2.5 border-t border-slate-100 first:border-t-0">
+              <div class="flex items-center justify-between mb-1.5">
+                <span class="text-xs font-bold text-slate-800 flex items-center gap-1">
+                  <span>${style.emoji}</span>
+                  <span>${style.label}</span>
+                </span>
+                ${noCoverage
+                  ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200">⚠️ Sin cobertura</span>`
+                  : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">Cubren ${covering.length}/${members.length}</span>`
+                }
+              </div>
+
+              <div class="space-y-1">
+                ${covering.map(({ person, rec }) => `
+                  <div class="flex items-center justify-between text-xs bg-emerald-50/90 text-emerald-950 border border-emerald-200 px-2 py-1 rounded-lg">
+                    <span class="font-semibold flex items-center gap-1 truncate">
+                      <span class="w-1.5 h-1.5 rounded-full bg-emerald-600 shrink-0"></span>
+                      <span class="truncate">${person.name}</span>
+                      ${rec.birthday ? '<span>🎂</span>' : ''}
+                    </span>
+                    <span class="text-[10px] font-semibold px-1.5 rounded ${person.company === 'Banco' ? 'bg-emerald-200/70 text-emerald-900' : 'bg-sky-100 text-sky-800'} shrink-0 ml-1">
+                      ${person.company === 'Banco' ? 'Banco' : 'Sist.'}
+                    </span>
+                  </div>
+                `).join('')}
+
+                ${absent.map(({ person, rec, st }) => {
+                  const isBoth = st.code === 'V+S';
+                  const isVacOnly = st.code === 'VAC';
+                  let rowBg = 'bg-sky-50/80 text-sky-950 border-sky-200';
+                  let badgeBg = 'bg-sky-200/80 text-sky-900';
+                  let badgeTxt = 'Libre';
+
+                  if (isBoth) {
+                    rowBg = 'bg-purple-50 text-purple-950 border-purple-200';
+                    badgeBg = 'bg-purple-200 text-purple-950';
+                    badgeTxt = 'Vac + Libre';
+                  } else if (isVacOnly) {
+                    rowBg = 'bg-amber-50 text-amber-950 border-amber-200';
+                    badgeBg = 'bg-amber-200 text-amber-950';
+                    badgeTxt = '🌴 Vacaciones';
+                  }
+
+                  return `
+                    <div class="flex items-center justify-between text-xs ${rowBg} border px-2 py-1 rounded-lg">
+                      <span class="flex items-center gap-1 truncate font-medium">
+                        <span class="w-1.5 h-1.5 rounded-full ${isBoth ? 'bg-purple-600' : isVacOnly ? 'bg-amber-500' : 'bg-sky-500'} shrink-0"></span>
+                        <span class="truncate">${person.name}</span>
+                        ${rec.birthday ? '<span>🎂</span>' : ''}
+                      </span>
+                      <span class="text-[10px] font-bold px-1.5 rounded shrink-0 ml-1 ${badgeBg}">
+                        ${badgeTxt}
+                      </span>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white rounded-2xl border ${uncoveredTeams.length > 0 ? 'border-rose-300' : 'border-slate-200'} shadow-sm hover:shadow-md transition flex flex-col overflow-hidden">
+            <div onclick="openDayModal(${sat})" class="cursor-pointer p-3.5 bg-slate-900 text-white flex items-center justify-between group">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <h3 class="font-bold text-sm sm:text-base group-hover:text-indigo-300 transition">Sábado ${sat}</h3>
+                  ${uncoveredTeams.length > 0 ? `<span class="px-1.5 py-0.5 text-[10px] font-bold bg-rose-500 text-white rounded">Alerta</span>` : ''}
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">${meta.monthName}</p>
+              </div>
+              <div class="text-right">
+                <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 border border-emerald-400/30 text-xs font-bold">
+                  <span>Cubren: ${totalCovers}</span>
+                </div>
+                <p class="text-[10px] text-slate-400 mt-0.5">Ausentes: ${totalAbsent}</p>
+              </div>
+            </div>
+
+            <div class="p-3 flex-1 divide-y divide-slate-100">
+              ${teamsHTML}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Cabecera Tabla Editable de Sábados
+      document.getElementById('matrixTableHead').innerHTML = `
+        <tr class="bg-indigo-950 text-white text-xs uppercase tracking-wider">
+          <th class="py-3.5 px-4 font-semibold">Equipo</th>
+          <th class="py-3.5 px-4 font-semibold">Colaborador & 🎂</th>
+          <th class="py-3.5 px-3 font-semibold">Empresa</th>
+          ${meta.saturdays.map(sat => `<th class="py-3.5 px-2 font-semibold text-center">Sábado ${sat}</th>`).join('')}
+          <th class="py-3.5 px-3 font-semibold text-center">Regla (Máx. 2)</th>
+          <th class="py-3.5 px-4 font-semibold">Vacaciones ${meta.monthName}</th>
+        </tr>
+      `;
+
+      if (filteredStaff.length === 0) {
+        document.getElementById('matrixTableBody').innerHTML = `
+          <tr>
+            <td colspan="${5 + meta.saturdays.length}" class="py-10 text-center text-slate-500">
+              No se encontraron colaboradores con los filtros seleccionados.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      document.getElementById('matrixTableBody').innerHTML = filteredStaff.map(person => {
+        const rec = ensurePersonRecord(state.selectedMonthKey, person.id);
+        const teamStyle = getTeamStyle(person.team);
+        const freeCount = rec.freeSaturdays.length;
+        const exceeds = freeCount > 2;
+        const vacSummary = formatVacationSummary(rec);
+
+        const satCellsHTML = meta.saturdays.map(sat => {
+          const isChecked = rec.freeSaturdays.includes(sat);
+          const isVacDay = rec.vacationDays.includes(sat);
+
+          let btnClass = '';
+          let iconHTML = '';
+          let subLabel = '';
+
+          if (isChecked) {
+            btnClass = isVacDay
+              ? 'bg-purple-100 hover:bg-purple-200 text-purple-950 border-purple-300'
+              : 'bg-sky-700 hover:bg-sky-600 text-white border-sky-700 shadow-xs';
+            iconHTML = `<i data-lucide="check-square" class="w-4 h-4"></i>`;
+            subLabel = isVacDay ? 'Vac + Libre' : 'Sáb. Libre';
+          } else {
+            btnClass = isVacDay
+              ? 'bg-amber-100 hover:bg-amber-200 text-amber-950 border-amber-300 border-dashed'
+              : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-200';
+            iconHTML = isVacDay
+              ? `<i data-lucide="palmtree" class="w-4 h-4 text-amber-700"></i>`
+              : `<i data-lucide="square" class="w-4 h-4 text-emerald-600"></i>`;
+            subLabel = isVacDay ? 'Vacaciones' : 'Cubre';
+          }
+
+          return `
+            <td class="py-2.5 px-2 text-center">
+              <button type="button" onclick="toggleSaturday('${person.id}', ${sat})"
+                title="Clic para alternar Sábado ${sat} de ${person.name}"
+                class="w-full max-w-[110px] mx-auto px-2 py-1.5 rounded-xl border text-xs font-semibold transition-all flex items-center justify-center gap-1 ${btnClass}">
+                ${iconHTML}
+                <span>${subLabel}</span>
+              </button>
+            </td>
+          `;
+        }).join('');
+
+        return `
+          <tr class="hover:bg-slate-50/90 transition-colors ${exceeds ? 'bg-rose-50/30' : ''}">
+            <td class="py-3 px-4 whitespace-nowrap">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold border ${teamStyle.badgeBg}">
+                <span>${teamStyle.emoji}</span>
+                <span>${person.team}</span>
+              </span>
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              <div class="flex items-center gap-2 font-semibold text-slate-900">
+                <span>${person.name}</span>
+                <button type="button" onclick="togglePersonBirthday('${person.id}')"
+                  title="${rec.birthday ? '🎂 Cumpleaños activo — Clic para quitar' : 'Clic para agregar pastel 🎂 de cumpleaños'}"
+                  class="px-1.5 py-0.5 rounded-lg text-xs transition ${rec.birthday
+                    ? 'bg-pink-100 text-pink-800 border border-pink-300 font-bold'
+                    : 'bg-slate-100 hover:bg-pink-100 text-slate-400 hover:text-pink-700'}">
+                  ${rec.birthday ? '🎂' : '+🎂'}
+                </button>
+              </div>
+            </td>
+            <td class="py-3 px-3 whitespace-nowrap">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${person.company === 'Banco' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-sky-50 text-sky-700 border-sky-200'}">
+                ${person.company}
+              </span>
+            </td>
+            ${satCellsHTML}
+            <td class="py-3 px-3 text-center whitespace-nowrap">
+              ${exceeds
+                ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-700 border border-rose-200">
+                    <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                    Excede (${freeCount}/2)
+                   </span>`
+                : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                    <i data-lucide="check-circle-2" class="w-3.5 h-3.5"></i>
+                    Cumple (${freeCount}/2)
+                   </span>`
+              }
+            </td>
+            <td class="py-3 px-4 text-xs">
+              ${rec.vacationDays.length > 0
+                ? `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200 font-medium">${vacSummary}</span>`
+                : `<span class="text-slate-400 italic">${vacSummary}</span>`
+              }
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function toggleSaturday(personId, sat) {
+      const meta = getMonthMeta(state.selectedMonthKey);
+      const person = state.roster.find(p => p.id === personId);
+      const rec = ensurePersonRecord(state.selectedMonthKey, personId);
+      if (!person) return;
+
+      const idx = rec.freeSaturdays.indexOf(sat);
+      if (idx === -1) {
+        rec.freeSaturdays.push(sat);
+        rec.freeSaturdays.sort((a, b) => a - b);
+        showToast(`${person.name} — Sábado ${sat} ${meta.monthName}: Sábado Libre`);
+      } else {
+        rec.freeSaturdays.splice(idx, 1);
+        showToast(`${person.name} — Sábado ${sat} ${meta.monthName}: Cubre / Trabaja`);
+      }
+
+      savePersistedData();
+      renderAll();
+    }
+
+    // =========================================================================
+    // 8. PESTAÑA 3: CALENDARIO MENSUAL (DINÁMICO PARA CUALQUIER MES)
+    // =========================================================================
+    function renderCalendar() {
+      const meta = getMonthMeta(state.selectedMonthKey);
+      const filteredStaff = getFilteredStaffForMonth(state.selectedMonthKey);
+
+      document.getElementById('calendarTitle').innerHTML = `
+        <i data-lucide="calendar" class="w-5 h-5 text-indigo-600"></i>
+        <span>Calendario Mensual — ${meta.label}</span>
+      `;
+
+      const cells = [];
+
+      // Celdas vacías iniciales antes del día 1
+      for (let empty = 0; empty < meta.firstDayMonIdx; empty++) {
+        cells.push(`
+          <div class="min-h-[145px] bg-slate-50/70 p-2 text-slate-300 text-xs font-medium"></div>
+        `);
+      }
+
+      // Días 1..daysCount
+      for (let day = 1; day <= meta.daysCount; day++) {
+        const wIdx = meta.weekdayMap[day];
+        const isSat = wIdx === 5;
+        const isSun = wIdx === 6;
+
+        const birthdayPeopleToday = filteredStaff.filter(p => {
+          const rec = ensurePersonRecord(state.selectedMonthKey, p.id);
+          return rec.birthday && Number(rec.birthdayDay) === day;
+        });
+
+        if (isSat) {
+          const covering = filteredStaff.filter(p => getDayStatus(p, ensurePersonRecord(state.selectedMonthKey, p.id), day, meta).covers);
+          const freeSat = filteredStaff.filter(p => getDayStatus(p, ensurePersonRecord(state.selectedMonthKey, p.id), day, meta).code === 'LIBRE');
+          const vacSat = filteredStaff.filter(p => ['VAC', 'V+S'].includes(getDayStatus(p, ensurePersonRecord(state.selectedMonthKey, p.id), day, meta).code));
+
+          cells.push(`
+            <div onclick="openDayModal(${day})" class="min-h-[145px] p-2 bg-indigo-50/40 hover:bg-indigo-50 cursor-pointer transition flex flex-col justify-between group">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="w-6 h-6 rounded-full bg-indigo-600 text-white text-xs font-bold flex items-center justify-center shadow-xs">
+                    ${day}
+                  </span>
+                  <span class="text-[10px] font-bold uppercase text-indigo-700 bg-indigo-100 px-1.5 py-0.5 rounded">
+                    Sábado
+                  </span>
+                </div>
+
+                <div class="space-y-1">
+                  ${birthdayPeopleToday.map(p => `
+                    <div class="text-[10px] font-bold truncate px-1.5 py-0.5 rounded bg-pink-100 text-pink-900 border border-pink-300">
+                      🎂 Cumple: ${p.name.split(' ')[0]}
+                    </div>
+                  `).join('')}
+
+                  ${covering.slice(0, 3).map(p => `
+                    <div class="text-[10px] font-semibold truncate px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-900 border border-emerald-200">
+                      ✅ ${p.name.split(' ')[0]} (${getTeamStyle(p.team).label.slice(0, 4)})
+                    </div>
+                  `).join('')}
+                  ${covering.length > 3 ? `
+                    <div class="text-[10px] font-bold text-emerald-700 pl-1">+${covering.length - 3} cubren más</div>
+                  ` : ''}
+
+                  ${vacSat.map(p => `
+                    <div class="text-[10px] font-semibold truncate px-1.5 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200">
+                      🌴 ${p.name.split(' ')[0]} (Vac)
+                    </div>
+                  `).join('')}
+
+                  ${freeSat.length > 0 ? `
+                    <div class="text-[10px] font-semibold truncate px-1.5 py-0.5 rounded bg-sky-100 text-sky-900 border border-sky-200">
+                      💤 ${freeSat.length} Sáb. Libre
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+
+              <div class="mt-2 pt-1 border-t border-indigo-100 flex items-center justify-between text-[10px] text-indigo-700 font-bold">
+                <span>Cubren: ${covering.length}</span>
+                <span class="group-hover:underline">Ver →</span>
+              </div>
+            </div>
+          `);
+        } else if (isSun) {
+          const onVacation = filteredStaff.filter(p => ensurePersonRecord(state.selectedMonthKey, p.id).vacationDays.includes(day));
+          cells.push(`
+            <div onclick="openDayModal(${day})" class="min-h-[145px] p-2 bg-slate-50/80 hover:bg-slate-100/70 cursor-pointer transition flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-xs font-bold text-slate-400">${day}</span>
+                  <span class="text-[10px] text-slate-400">Dom</span>
+                </div>
+                <div class="space-y-1">
+                  ${birthdayPeopleToday.map(p => `
+                    <div class="text-[10px] font-bold truncate px-1.5 py-0.5 rounded bg-pink-100 text-pink-900 border border-pink-300">
+                      🎂 ${p.name.split(' ')[0]}
+                    </div>
+                  `).join('')}
+                  ${onVacation.slice(0, 3).map(p => `
+                    <div class="text-[10px] truncate px-1.5 py-0.5 rounded bg-amber-100/70 text-amber-900 border border-amber-200/70">
+                      🌴 ${p.name.split(' ')[0]}
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </div>
+          `);
+        } else {
+          // Día hábil L-V
+          const onVacation = filteredStaff.filter(p => ensurePersonRecord(state.selectedMonthKey, p.id).vacationDays.includes(day));
+          const activeCount = filteredStaff.length - onVacation.length;
+          const isChristmas = meta.month === 12 && day === 25;
+          const isNewYear = meta.month === 1 && day === 1;
+
+          cells.push(`
+            <div onclick="openDayModal(${day})" class="min-h-[145px] p-2 hover:bg-slate-50 cursor-pointer transition flex flex-col justify-between ${(isChristmas || isNewYear) ? 'bg-rose-50/30' : ''}">
+              <div>
+                <div class="flex items-center justify-between mb-1.5">
+                  <span class="text-xs font-bold ${(isChristmas || isNewYear) ? 'text-rose-600' : 'text-slate-700'}">${day}</span>
+                  ${isChristmas ? `<span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded">🎄 Navidad</span>` : ''}
+                  ${isNewYear ? `<span class="text-[10px] font-bold bg-rose-100 text-rose-700 px-1.5 py-0.5 rounded">🎆 Año Nuevo</span>` : ''}
+                </div>
+
+                <div class="space-y-1">
+                  ${birthdayPeopleToday.map(p => `
+                    <div class="text-[10px] font-bold truncate px-1.5 py-0.5 rounded bg-pink-100 text-pink-900 border border-pink-300">
+                      🎂 Cumple: ${p.name.split(' ')[0]}
+                    </div>
+                  `).join('')}
+
+                  ${onVacation.slice(0, 4).map(p => `
+                    <div class="text-[10px] font-semibold truncate px-1.5 py-0.5 rounded bg-amber-100/90 text-amber-950 border border-amber-300/80">
+                      🌴 ${p.name.split(' ')[0]} (${getTeamStyle(p.team).label.slice(0, 4)})
+                    </div>
+                  `).join('')}
+                  ${onVacation.length > 4 ? `
+                    <div class="text-[10px] font-bold text-amber-900 bg-amber-200/80 px-1.5 py-0.5 rounded text-center">
+                      +${onVacation.length - 4} más en vacaciones
+                    </div>
+                  ` : ''}
+                </div>
+              </div>
+
+              <div class="mt-2 pt-1 border-t border-slate-100 flex items-center justify-between text-[10px] text-slate-500">
+                <span>Activos: <strong class="text-emerald-700">${activeCount}</strong></span>
+                ${onVacation.length > 0 ? `<span class="text-amber-700 font-bold">${onVacation.length} vac.</span>` : '<span class="text-slate-300">100%</span>'}
+              </div>
+            </div>
+          `);
+        }
+      }
+
+      // Celdas vacías finales para cerrar la semana
+      const trailingEmpty = (6 - meta.lastDayMonIdx + 7) % 7;
+      for (let e = 0; e < trailingEmpty; e++) {
+        cells.push(`
+          <div class="min-h-[145px] bg-slate-50/70 p-2 text-slate-300 text-xs font-medium"></div>
+        `);
+      }
+
+      document.getElementById('calendarGrid').innerHTML = cells.join('');
+    }
+
+    // =========================================================================
+    // 9. PESTAÑA 4: ALERTAS Y EXPORTAR
+    // =========================================================================
+    function renderAlerts() {
+      const meta = getMonthMeta(state.selectedMonthKey);
+      const { exceedsRule, saturdayVacationOverlaps, criticalWorkdays } = getAnalysisForMonth(state.selectedMonthKey);
+
+      document.getElementById('alertsTabTitle').innerHTML = `
+        <i data-lucide="file-spreadsheet" class="w-5 h-5 text-indigo-600"></i>
+        <span>Reporte de Riesgos Operativos y Exportación — ${meta.label}</span>
+      `;
+
+      const col1 = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="p-4 bg-rose-50/90 border-b border-rose-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <div class="p-2 rounded-xl bg-rose-100 text-rose-600">
+                <i data-lucide="alert-octagon" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-rose-950 text-sm sm:text-base">Exceso de Sábados (Máx. 2)</h3>
+                <p class="text-xs text-rose-700">Colaboradores con >2 sábados libres</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-rose-600 text-white">${exceedsRule.length}</span>
+          </div>
+
+          <div class="p-4 space-y-3 flex-1">
+            ${exceedsRule.length === 0 ? `
+              <p class="text-xs text-slate-500 text-center py-6">Todos cumplen el límite de 2 sábados en ${meta.label}.</p>
+            ` : exceedsRule.map(({ person, freeCount, freeDays }) => {
+              const st = getTeamStyle(person.team);
+              return `
+                <div class="p-3 rounded-xl border border-rose-200 bg-rose-50/30 space-y-2">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <span class="font-bold text-slate-900 text-sm">${person.name}</span>
+                    <span class="px-2 py-0.5 rounded text-[11px] font-bold border ${st.badgeBg}">${st.emoji} ${person.team}</span>
+                  </div>
+                  <p class="text-xs text-slate-600">
+                    Tiene <strong class="text-rose-700">${freeCount}/2 sábados marcados</strong> (${freeDays.join(', ')}). Debe liberar ${freeCount - 2} sábado(s).
+                  </p>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      const col2 = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="p-4 bg-amber-50/90 border-b border-amber-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <div class="p-2 rounded-xl bg-amber-100 text-amber-700">
+                <i data-lucide="palmtree" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-amber-950 text-sm sm:text-base">Días Críticos de Vacaciones</h3>
+                <p class="text-xs text-amber-800">Baja cobertura en ${meta.monthName}</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-amber-600 text-white">${criticalWorkdays.length}</span>
+          </div>
+
+          <div class="p-4 space-y-3 flex-1 max-h-[540px] overflow-y-auto custom-scrollbar">
+            ${criticalWorkdays.length === 0 ? `
+              <p class="text-xs text-slate-500 text-center py-6">Sin días hábiles críticos en ${meta.label}.</p>
+            ` : criticalWorkdays.map(cd => `
+              <div onclick="openDayModal(${cd.day})" class="cursor-pointer p-3 rounded-xl border border-amber-200 bg-amber-50/40 hover:bg-amber-50 transition space-y-1.5">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-slate-900 text-sm">${cd.weekdayName} ${cd.day} de ${meta.monthName}</span>
+                  <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-200 text-amber-950">
+                    ${cd.vacCount} vac. / ${cd.activeCount} activos
+                  </span>
+                </div>
+                ${cd.teamRisks.length > 0 ? `
+                  <div class="flex flex-wrap gap-1 pt-1">
+                    ${cd.teamRisks.map(tr => `
+                      <span class="text-[11px] font-semibold px-2 py-0.5 rounded bg-rose-100 text-rose-800 border border-rose-200">
+                        ${getTeamStyle(tr.team).emoji} ${tr.team}: ${tr.availableCount}/${tr.totalCount} disp.
+                      </span>
+                    `).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      const col3 = `
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div class="p-4 bg-purple-50/90 border-b border-purple-100 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <div class="p-2 rounded-xl bg-purple-100 text-purple-700">
+                <i data-lucide="git-merge" class="w-5 h-5"></i>
+              </div>
+              <div>
+                <h3 class="font-bold text-purple-950 text-sm sm:text-base">Traslapes Vacaciones + Sáb.</h3>
+                <p class="text-xs text-purple-800">Cruces detectados en sábados</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-xs font-extrabold bg-purple-700 text-white">${saturdayVacationOverlaps.length}</span>
+          </div>
+
+          <div class="p-4 space-y-3 flex-1">
+            ${saturdayVacationOverlaps.length === 0 ? `
+              <p class="text-xs text-slate-500 text-center py-6">Sin traslapes entre vacaciones y sábados en ${meta.label}.</p>
+            ` : saturdayVacationOverlaps.map(item => {
+              const st = getTeamStyle(item.person.team);
+              const isCritical = item.type === 'UNCHECKED_VACATION';
+              return `
+                <div class="p-3 rounded-xl border ${isCritical ? 'border-amber-300 bg-amber-50/60' : 'border-purple-200 bg-purple-50/40'} space-y-1.5">
+                  <div class="flex items-center justify-between gap-2 flex-wrap">
+                    <span class="font-bold text-slate-900 text-sm">${item.person.name}</span>
+                    <span class="px-2 py-0.5 rounded text-[11px] font-bold border ${st.badgeBg}">${st.emoji} ${item.person.team}</span>
+                  </div>
+                  <p class="text-xs font-semibold text-slate-800">${item.title}</p>
+                  <p class="text-xs text-slate-600 leading-relaxed">${item.description}</p>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('alertsContainer').innerHTML = col1 + col2 + col3;
+    }
+
+    // =========================================================================
+    // 10. MODAL AGREGAR / EDITAR COLABORADOR
+    // =========================================================================
+    function openAddStaffModal() {
+      const meta = getMonthMeta(state.selectedMonthKey);
+      document.getElementById('editStaffId').value = '';
+      document.getElementById('staffModalTitle').textContent = 'Agregar Nuevo Colaborador';
+      document.getElementById('staffModalSubtitle').textContent = `Se agregará desde ${meta.label}`;
+      document.getElementById('modalCurrentMonthLabel').textContent = meta.label;
+
+      document.getElementById('inputStaffName').value = '';
+      document.getElementById('inputStaffTeam').value = 'PROCESOS';
+      document.getElementById('inputNewTeam').value = '';
+      document.getElementById('inputNewTeam').classList.add('hidden');
+
+      document.getElementById('inputStaffCompany').value = 'Sistematica';
+      document.getElementById('inputNewCompany').value = '';
+      document.getElementById('inputNewCompany').classList.add('hidden');
+
+      document.getElementById('inputStaffBirthday').checked = false;
+      document.getElementById('inputStaffBirthdayDay').value = '';
+      document.getElementById('inputStaffBirthdayDay').max = meta.daysCount;
+      document.getElementById('birthdayDayWrapper').classList.add('hidden');
+
+      document.getElementById('inputStaffVacNote').value = '';
+      document.getElementById('inputApplyFuture').checked = true;
+      document.getElementById('applyScopeWrapper').classList.remove('hidden');
+      document.getElementById('btnDeleteStaff').classList.add('hidden');
+
+      document.getElementById('staffModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function openEditStaffModal(personId) {
+      const meta = getMonthMeta(state.selectedMonthKey);
+      const person = state.roster.find(p => p.id === personId);
+      if (!person) return;
+      const rec = ensurePersonRecord(state.selectedMonthKey, personId);
+
+      document.getElementById('editStaffId').value = person.id;
+      document.getElementById('staffModalTitle').textContent = `Editar Colaborador`;
+      document.getElementById('staffModalSubtitle').textContent = `Datos base y configuración de ${meta.label}`;
+      document.getElementById('modalCurrentMonthLabel').textContent = meta.label;
+
+      document.getElementById('inputStaffName').value = person.name;
+
+      const teamSelect = document.getElementById('inputStaffTeam');
+      const standardTeams = ['PROCESOS', 'DATOS', 'COPY', 'DISEÑO'];
+      if (standardTeams.includes(person.team)) {
+        teamSelect.value = person.team;
+        document.getElementById('inputNewTeam').classList.add('hidden');
+      } else {
+        teamSelect.value = '__NEW__';
+        document.getElementById('inputNewTeam').value = person.team;
+        document.getElementById('inputNewTeam').classList.remove('hidden');
+      }
+
+      const compSelect = document.getElementById('inputStaffCompany');
+      if (['Sistematica', 'Banco'].includes(person.company)) {
+        compSelect.value = person.company;
+        document.getElementById('inputNewCompany').classList.add('hidden');
+      } else {
+        compSelect.value = '__NEW__';
+        document.getElementById('inputNewCompany').value = person.company;
+        document.getElementById('inputNewCompany').classList.remove('hidden');
+      }
+
+      document.getElementById('inputStaffBirthday').checked = Boolean(rec.birthday);
+      document.getElementById('inputStaffBirthdayDay').max = meta.daysCount;
+      document.getElementById('inputStaffBirthdayDay').value = rec.birthdayDay || '';
+      if (rec.birthday) {
+        document.getElementById('birthdayDayWrapper').classList.remove('hidden');
+      } else {
+        document.getElementById('birthdayDayWrapper').classList.add('hidden');
+      }
+
+      document.getElementById('inputStaffVacNote').value = rec.vacationNote || '';
+      document.getElementById('applyScopeWrapper').classList.add('hidden');
+      document.getElementById('btnDeleteStaff').classList.remove('hidden');
+
+      document.getElementById('staffModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeStaffModal() {
+      document.getElementById('staffModal').classList.add('hidden');
+    }
+
+    function handleSaveStaffForm(e) {
+      e.preventDefault();
+      const meta = getMonthMeta(state.selectedMonthKey);
+      const editId = document.getElementById('editStaffId').value;
+      const name = document.getElementById('inputStaffName').value.trim();
+      if (!name) return;
+
+      let team = document.getElementById('inputStaffTeam').value;
+      if (team === '__NEW__') {
+        team = document.getElementById('inputNewTeam').value.trim().toUpperCase() || 'GENERAL';
+      }
+
+      let company = document.getElementById('inputStaffCompany').value;
+      if (company === '__NEW__') {
+        company = document.getElementById('inputNewCompany').value.trim() || 'Externa';
+      }
+
+      const isBirthday = document.getElementById('inputStaffBirthday').checked;
+      const rawBdayDay = parseInt(document.getElementById('inputStaffBirthdayDay').value, 10);
+      const birthdayDay = (isBirthday && !isNaN(rawBdayDay) && rawBdayDay >= 1 && rawBdayDay <= meta.daysCount)
+        ? rawBdayDay
+        : null;
+
+      const vacNote = document.getElementById('inputStaffVacNote').value.trim();
+
+      if (editId) {
+        const person = state.roster.find(p => p.id === editId);
+        if (person) {
+          person.name = name;
+          person.team = team;
+          person.company = company;
+
+          const rec = ensurePersonRecord(state.selectedMonthKey, person.id);
+          rec.birthday = isBirthday;
+          rec.birthdayDay = birthdayDay;
+          rec.vacationNote = vacNote;
+        }
+        showToast(`Colaborador "${name}" actualizado`);
+      } else {
+        const newId = 'staff-' + Date.now() + '-' + Math.floor(Math.random() * 1000);
+        const applyFuture = document.getElementById('inputApplyFuture').checked;
+        state.roster.push({
+          id: newId,
+          team,
+          name,
+          company,
+          createdFromMonth: applyFuture ? state.selectedMonthKey : state.selectedMonthKey
+        });
+
+        const rec = ensurePersonRecord(state.selectedMonthKey, newId);
+        rec.birthday = isBirthday;
+        rec.birthdayDay = birthdayDay;
+        rec.vacationNote = vacNote;
+
+        showToast(`🎉 "${name}" agregado${isBirthday ? ' con cumpleaños 🎂' : ''}`);
+      }
+
+      savePersistedData();
+      closeStaffModal();
+      renderAll();
+    }
+
+    function handleDeleteStaff() {
+      const editId = document.getElementById('editStaffId').value;
+      if (!editId) return;
+      const person = state.roster.find(p => p.id === editId);
+      state.roster = state.roster.filter(p => p.id !== editId);
+      Object.keys(state.monthlyRecords).forEach(mKey => {
+        delete state.monthlyRecords[mKey][editId];
+      });
+      savePersistedData();
+      closeStaffModal();
+      renderAll();
+      showToast(`Colaborador "${person ? person.name : ''}" eliminado`);
+    }
+
+    // =========================================================================
+    // 11. DRAWER DETALLE DEL DÍA Y EXPORTACIÓN CSV
+    // =========================================================================
+    function openDayModal(day) {
+      state.selectedDayModal = day;
+      renderDayModalContent(day);
+      document.getElementById('dayModal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeDayModal() {
+      state.selectedDayModal = null;
+      document.getElementById('dayModal').classList.add('hidden');
+    }
+
+    function renderDayModalContent(day) {
+      const meta = getMonthMeta(state.selectedMonthKey);
+      const wIdx = meta.weekdayMap[day];
+      const weekdayName = WEEKDAY_FULL[wIdx];
+      const isSat = wIdx === 5;
+      const isSun = wIdx === 6;
+
+      document.getElementById('modalDayBadge').textContent = isSat
+        ? 'Turno Operativo de Sábado'
+        : isSun ? 'Fin de Semana (Domingo)' : `Día Hábil · ${meta.label}`;
+      document.getElementById('modalTitle').textContent = `${weekdayName} ${day} de ${meta.label}`;
+      document.getElementById('modalFooterMonth').textContent = `${meta.label} · Control de Cobertura`;
+
+      const filteredStaff = getFilteredStaffForMonth(state.selectedMonthKey);
+      const visibleTeams = state.filterTeam === 'ALL'
+        ? [...new Set(filteredStaff.map(p => p.team))]
+        : [state.filterTeam];
+
+      let totalCovers = 0;
+      let totalAbsent = 0;
+
+      filteredStaff.forEach(p => {
+        const rec = ensurePersonRecord(state.selectedMonthKey, p.id);
+        if (getDayStatus(p, rec, day, meta).covers) totalCovers++;
+        else totalAbsent++;
+      });
+
+      const summaryBanner = `
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+            <span class="text-xs font-semibold text-emerald-700">${isSun ? 'Activos (Descanso)' : 'Disponibles / Cubren'}</span>
+            <p class="text-2xl font-extrabold text-emerald-900 mt-0.5">${totalCovers} <span class="text-xs font-normal">pers.</span></p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+            <span class="text-xs font-semibold text-amber-800">${isSat ? 'Vacaciones / Libres' : 'En Vacaciones'}</span>
+            <p class="text-2xl font-extrabold text-amber-950 mt-0.5">${totalAbsent} <span class="text-xs font-normal">pers.</span></p>
+          </div>
+        </div>
+      `;
+
+      const teamsBreakdownHTML = visibleTeams.map(team => {
+        const st = getTeamStyle(team);
+        const members = filteredStaff.filter(p => p.team === team);
+        if (members.length === 0) return '';
+
+        const itemsHTML = members.map(person => {
+          const rec = ensurePersonRecord(state.selectedMonthKey, person.id);
+          const daySt = getDayStatus(person, rec, day, meta);
+          let rowStyle = 'bg-white border-slate-200';
+          let badgeStyle = 'bg-emerald-100 text-emerald-800';
+          let badgeLabel = isSun ? 'Descanso Dom.' : 'Activo / Cubre';
+
+          if (daySt.code === 'CUBRE') {
+            rowStyle = 'bg-emerald-50/70 border-emerald-200';
+            badgeStyle = 'bg-emerald-600 text-white';
+            badgeLabel = 'Cubre Sábado';
+          } else if (daySt.code === 'LIBRE') {
+            rowStyle = 'bg-sky-50 border-sky-200';
+            badgeStyle = 'bg-sky-600 text-white';
+            badgeLabel = 'Sábado Libre';
+          } else if (daySt.code === 'V+S') {
+            rowStyle = 'bg-purple-50 border-purple-200';
+            badgeStyle = 'bg-purple-700 text-white';
+            badgeLabel = 'Vacaciones + Libre';
+          } else if (daySt.code === 'VAC' || daySt.code === 'VAC_DOM') {
+            rowStyle = 'bg-amber-50 border-amber-200';
+            badgeStyle = 'bg-amber-500 text-white';
+            badgeLabel = '🌴 Vacaciones';
+          }
+
+          return `
+            <div class="flex items-center justify-between p-2.5 rounded-xl border ${rowStyle}">
+              <div>
+                <p class="text-sm font-semibold text-slate-900 flex items-center gap-1.5">
+                  <span>${person.name}</span>
+                  ${rec.birthday ? `<span title="Cumpleaños este mes">🎂</span>` : ''}
+                </p>
+                <p class="text-[11px] text-slate-500">${person.company} · Vac: ${formatVacationSummary(rec)}</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold shrink-0 ${badgeStyle}">
+                ${badgeLabel}
+              </span>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="space-y-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+              <span>${st.emoji}</span>
+              <span>Equipo ${team}</span>
+            </h4>
+            <div class="space-y-2">${itemsHTML}</div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('modalBody').innerHTML = summaryBanner + teamsBreakdownHTML;
+    }
+
+    function exportToCSV() {
+      const meta = getMonthMeta(state.selectedMonthKey);
+      const activeRoster = getActiveRosterForMonth(state.selectedMonthKey);
+
+      const headers = [
+        'Mes',
+        'Equipo',
+        'Nombre',
+        'Empresa',
+        'Cumpleanos_Mes',
+        'Dia_Cumpleanos',
+        ...meta.saturdays.map(s => `Sabado_${s}`),
+        'Total_Sabados_Libres',
+        'Regla_Max_2',
+        'Dias_Vacaciones',
+        'Detalle_Vacaciones'
+      ];
+
+      const rows = activeRoster.map(p => {
+        const rec = ensurePersonRecord(state.selectedMonthKey, p.id);
+        const freeCount = rec.freeSaturdays.length;
+        return [
+          `"${meta.label}"`,
+          p.team,
+          `"${p.name}"`,
+          p.company,
+          rec.birthday ? 'Si' : 'No',
+          rec.birthdayDay || '',
+          ...meta.saturdays.map(s => rec.freeSaturdays.includes(s) ? 'Libre' : 'Cubre'),
+          freeCount,
+          freeCount > 2 ? `Excede (${freeCount}/2)` : 'Cumple',
+          `"${rec.vacationDays.join(', ')}"`,
+          `"${formatVacationSummary(rec)}"`
+        ].join(',');
+      });
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', `Planificador_${meta.monthName}_${meta.year}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast(`CSV de ${meta.label} descargado correctamente`);
+    }
+
+    function changeMonthByOffset(offset) {
+      const currentIdx = AVAILABLE_MONTHS.findIndex(m => m.key === state.selectedMonthKey);
+      const nextIdx = currentIdx + offset;
+      if (nextIdx >= 0 && nextIdx < AVAILABLE_MONTHS.length) {
+        state.selectedMonthKey = AVAILABLE_MONTHS[nextIdx].key;
+        renderAll();
+      }
+    }
+
+    function toggleBirthdayQuickFilter() {
+      state.filterBirthdaysOnly = !state.filterBirthdaysOnly;
+      renderAll();
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        if (btn.dataset.tab === tabName) {
+          btn.classList.add('bg-white', 'text-indigo-700', 'shadow-sm');
+          btn.classList.remove('text-slate-600', 'hover:text-slate-900');
+        } else {
+          btn.classList.remove('bg-white', 'text-indigo-700', 'shadow-sm');
+          btn.classList.add('text-slate-600', 'hover:text-slate-900');
+        }
+      });
+
+      document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+    }
+
+    let toastTimeout = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMessage').textContent = message;
+      toast.classList.remove('translate-y-16', 'opacity-0');
+      toast.classList.add('translate-y-0', 'opacity-100');
+
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('translate-y-16', 'opacity-0');
+        toast.classList.remove('translate-y-0', 'opacity-100');
+      }, 2800);
+    }
+
+    function renderAll() {
+      syncHeaderAndFilters();
+      renderKPIs();
+      renderGanttTimeline();
+      renderSaturdayViews();
+      renderCalendar();
+      renderAlerts();
+      if (state.selectedDayModal !== null) {
+        renderDayModalContent(state.selectedDayModal);
+      }
+      lucide.createIcons();
+    }
+
+    // =========================================================================
+    // 12. INICIALIZACIÓN Y EVENTOS
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      // Poblar selector de meses (Dic 2026 - Dic 2028)
+      const monthSelectEl = document.getElementById('monthSelector');
+      monthSelectEl.innerHTML = AVAILABLE_MONTHS.map(m =>
+        `<option value="${m.key}">${m.label}</option>`
+      ).join('');
+
+      monthSelectEl.addEventListener('change', (e) => {
+        state.selectedMonthKey = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById('btnPrevMonth').addEventListener('click', () => changeMonthByOffset(-1));
+      document.getElementById('btnNextMonth').addEventListener('click', () => changeMonthByOffset(1));
+
+      // Pestañas
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Filtros
+      document.getElementById('filterTeam').addEventListener('change', (e) => {
+        state.filterTeam = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById('filterCompany').addEventListener('change', (e) => {
+        state.filterCompany = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById('filterSearch').addEventListener('input', (e) => {
+        state.filterSearch = e.target.value;
+        renderAll();
+      });
+
+      document.getElementById('btnFilterBirthdays').addEventListener('click', toggleBirthdayQuickFilter);
+
+      document.getElementById('btnFilterAlertsOnly').addEventListener('click', () => {
+        state.filterAlertsOnly = !state.filterAlertsOnly;
+        renderAll();
+      });
+
+      // Modal Agregar / Editar Colaborador
+      document.getElementById('btnOpenAddModal').addEventListener('click', openAddStaffModal);
+      document.getElementById('btnCloseStaffModal').addEventListener('click', closeStaffModal);
+      document.getElementById('btnCancelStaffModal').addEventListener('click', closeStaffModal);
+      document.getElementById('staffModalBackdrop').addEventListener('click', closeStaffModal);
+      document.getElementById('staffForm').addEventListener('submit', handleSaveStaffForm);
+      document.getElementById('btnDeleteStaff').addEventListener('click', handleDeleteStaff);
+
+      document.getElementById('inputStaffTeam').addEventListener('change', (e) => {
+        document.getElementById('inputNewTeam').classList.toggle('hidden', e.target.value !== '__NEW__');
+      });
+
+      document.getElementById('inputStaffCompany').addEventListener('change', (e) => {
+        document.getElementById('inputNewCompany').classList.toggle('hidden', e.target.value !== '__NEW__');
+      });
+
+      document.getElementById('inputStaffBirthday').addEventListener('change', (e) => {
+        document.getElementById('birthdayDayWrapper').classList.toggle('hidden', !e.target.checked);
+      });
+
+      // Botón Restaurar Datos Iniciales
+      document.getElementById('btnReset').addEventListener('click', () => {
+        const fresh = createInitialDatabase();
+        state.roster = fresh.roster;
+        state.monthlyRecords = fresh.monthlyRecords;
+        state.selectedMonthKey = '2026-12';
+        state.filterTeam = 'ALL';
+        state.filterCompany = 'ALL';
+        state.filterSearch = '';
+        state.filterBirthdaysOnly = false;
+        state.filterAlertsOnly = false;
+        document.getElementById('filterSearch').value = '';
+        savePersistedData();
+        renderAll();
+        showToast('Datos originales restablecidos');
+      });
+
+      // Exportar CSV
+      document.getElementById('btnExportCSV').addEventListener('click', exportToCSV);
+
+      // Drawer Detalle Día
+      document.getElementById('closeDayModal').addEventListener('click', closeDayModal);
+      document.getElementById('closeDayModalBtn').addEventListener('click', closeDayModal);
+      document.getElementById('dayModalBackdrop').addEventListener('click', closeDayModal);
+
+      renderAll();
+    });
+  </script>
+</body>
+</html>
