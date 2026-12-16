@@ -4,27 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Planificador de Cobertura, Vacaciones y Cumpleaños</title>
-  <link href="https://unpkg.com/tailwindcss@3.4.1/dist/tailwind.min.css" rel="stylesheet">
+  <!-- Tailwind CSS v4 (Compatible con red corporativa y con todos los colores) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <!-- Google Fonts: Inter -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'system-ui', 'sans-serif'],
-          },
-        }
-      }
-    }
-  </script>
   <style>
     body {
-      font-family: 'Inter', sans-serif;
+      font-family: 'Inter', system-ui, sans-serif;
       background-color: #f8fafc;
       color: #0f172a;
     }
@@ -788,7 +778,6 @@
     }
 
     function getActiveRosterForMonth(monthKey) {
-      // Devuelve colaboradores activos en ese mes (creados en o antes del mes seleccionado)
       return state.roster.filter(person => {
         const from = person.createdFromMonth || '2026-12';
         return from <= monthKey;
@@ -916,7 +905,6 @@
         });
       });
 
-      // Días hábiles críticos
       const teamsInMonth = [...new Set(activeRoster.map(p => p.team))];
       const criticalWorkdays = [];
 
@@ -970,7 +958,6 @@
       document.getElementById('saturdaysSummaryText').textContent =
         `Sábados de ${meta.label}: ${meta.saturdays.join(', ')} (${meta.saturdays.length} sábados)`;
 
-      // Actualizar opciones dinámicas de Equipo y Empresa
       const activeRoster = getActiveRosterForMonth(state.selectedMonthKey);
       const uniqueTeams = [...new Set(activeRoster.map(p => p.team))];
       const uniqueCompanies = [...new Set(activeRoster.map(p => p.company))];
@@ -989,7 +976,6 @@
       filterCompanyEl.value = uniqueCompanies.includes(prevComp) ? prevComp : 'ALL';
       state.filterCompany = filterCompanyEl.value;
 
-      // Estilos visuales de botones filtro rápido
       const btnBday = document.getElementById('btnFilterBirthdays');
       if (state.filterBirthdaysOnly) {
         btnBday.className = 'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold border border-pink-300 bg-pink-100 text-pink-900 shadow-xs transition';
@@ -1016,7 +1002,6 @@
       const sistematicaCount = activeRoster.filter(p => p.company === 'Sistematica').length;
       const bancoCount = activeRoster.filter(p => p.company === 'Banco').length;
 
-      // Cobertura en sábados del mes
       const satCoverages = meta.saturdays.map(sat => {
         return activeRoster.filter(p => {
           const rec = ensurePersonRecord(state.selectedMonthKey, p.id);
@@ -1249,7 +1234,6 @@
             `;
           }
 
-          // Día hábil activo (ACTIVO)
           if (st.isBirthdayDay) {
             return `
               <td class="p-0.5 text-center border-l border-slate-100">
@@ -1336,7 +1320,6 @@
 
       document.getElementById('ganttTableBody').innerHTML = bodyRowsHTML;
 
-      // Fila inferior de Cobertura Activa por Día
       const activeTotalsCells = meta.daysArray.map(day => {
         const wIdx = meta.weekdayMap[day];
         const isSun = wIdx === 6;
@@ -1388,7 +1371,6 @@
         </tr>
       `;
 
-      // Días críticos del mes
       const { criticalWorkdays } = getAnalysisForMonth(state.selectedMonthKey);
       if (criticalWorkdays.length > 0) {
         document.getElementById('criticalDaysStrip').classList.remove('hidden');
@@ -1441,7 +1423,6 @@
 
       const wIdx = meta.weekdayMap[day];
       if (wIdx === 5) {
-        // Sábado: Trabaja -> Sábado Libre -> Vacaciones -> Trabaja
         const isFree = rec.freeSaturdays.includes(day);
         const isVac = rec.vacationDays.includes(day);
 
@@ -1460,7 +1441,6 @@
           showToast(`${person.name} — Sábado ${day} ${meta.monthName}: Cubre / Trabaja`);
         }
       } else if (wIdx !== 6) {
-        // Lunes a Viernes: alternar vacaciones
         const idx = rec.vacationDays.indexOf(day);
         if (idx === -1) {
           rec.vacationDays.push(day);
@@ -1619,7 +1599,6 @@
         `;
       }).join('');
 
-      // Cabecera Tabla Editable de Sábados
       document.getElementById('matrixTableHead').innerHTML = `
         <tr class="bg-indigo-950 text-white text-xs uppercase tracking-wider">
           <th class="py-3.5 px-4 font-semibold">Equipo</th>
@@ -1768,14 +1747,12 @@
 
       const cells = [];
 
-      // Celdas vacías iniciales antes del día 1
       for (let empty = 0; empty < meta.firstDayMonIdx; empty++) {
         cells.push(`
           <div class="min-h-[145px] bg-slate-50/70 p-2 text-slate-300 text-xs font-medium"></div>
         `);
       }
 
-      // Días 1..daysCount
       for (let day = 1; day <= meta.daysCount; day++) {
         const wIdx = meta.weekdayMap[day];
         const isSat = wIdx === 5;
@@ -1864,7 +1841,6 @@
             </div>
           `);
         } else {
-          // Día hábil L-V
           const onVacation = filteredStaff.filter(p => ensurePersonRecord(state.selectedMonthKey, p.id).vacationDays.includes(day));
           const activeCount = filteredStaff.length - onVacation.length;
           const isChristmas = meta.month === 12 && day === 25;
@@ -1908,7 +1884,6 @@
         }
       }
 
-      // Celdas vacías finales para cerrar la semana
       const trailingEmpty = (6 - meta.lastDayMonIdx + 7) % 7;
       for (let e = 0; e < trailingEmpty; e++) {
         cells.push(`
@@ -2437,7 +2412,6 @@
     // 12. INICIALIZACIÓN Y EVENTOS
     // =========================================================================
     document.addEventListener('DOMContentLoaded', () => {
-      // Poblar selector de meses (Dic 2026 - Dic 2028)
       const monthSelectEl = document.getElementById('monthSelector');
       monthSelectEl.innerHTML = AVAILABLE_MONTHS.map(m =>
         `<option value="${m.key}">${m.label}</option>`
@@ -2451,12 +2425,10 @@
       document.getElementById('btnPrevMonth').addEventListener('click', () => changeMonthByOffset(-1));
       document.getElementById('btnNextMonth').addEventListener('click', () => changeMonthByOffset(1));
 
-      // Pestañas
       document.querySelectorAll('.tab-btn').forEach(btn => {
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
-      // Filtros
       document.getElementById('filterTeam').addEventListener('change', (e) => {
         state.filterTeam = e.target.value;
         renderAll();
@@ -2479,7 +2451,6 @@
         renderAll();
       });
 
-      // Modal Agregar / Editar Colaborador
       document.getElementById('btnOpenAddModal').addEventListener('click', openAddStaffModal);
       document.getElementById('btnCloseStaffModal').addEventListener('click', closeStaffModal);
       document.getElementById('btnCancelStaffModal').addEventListener('click', closeStaffModal);
@@ -2499,7 +2470,6 @@
         document.getElementById('birthdayDayWrapper').classList.toggle('hidden', !e.target.checked);
       });
 
-      // Botón Restaurar Datos Iniciales
       document.getElementById('btnReset').addEventListener('click', () => {
         const fresh = createInitialDatabase();
         state.roster = fresh.roster;
@@ -2516,10 +2486,8 @@
         showToast('Datos originales restablecidos');
       });
 
-      // Exportar CSV
       document.getElementById('btnExportCSV').addEventListener('click', exportToCSV);
 
-      // Drawer Detalle Día
       document.getElementById('closeDayModal').addEventListener('click', closeDayModal);
       document.getElementById('closeDayModalBtn').addEventListener('click', closeDayModal);
       document.getElementById('dayModalBackdrop').addEventListener('click', closeDayModal);
